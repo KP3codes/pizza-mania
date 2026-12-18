@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { MagneticButton } from '@/components/react-bits/MagneticButton'
 import { useOrder } from '@/components/OrderProvider'
 import { navLinks } from '@/lib/menu'
 import { EASE } from '@/lib/motion'
@@ -17,7 +16,7 @@ export function Navbar() {
 
   useEffect(() => {
     const onScroll = () => {
-      const marker = window.scrollY + Math.min(window.innerHeight * 0.35, 280)
+      const marker = window.scrollY + Math.min(window.innerHeight * 0.4, 320)
       let next = ''
       let best = -1
       for (const link of navLinks) {
@@ -34,7 +33,6 @@ export function Navbar() {
         setActive(next)
       }
     }
-
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -46,23 +44,19 @@ export function Navbar() {
   }
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-ink text-white">
-      <div className="relative mx-auto flex h-[72px] max-w-page items-center justify-between gap-4 px-5 md:px-8">
+    <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 md:top-5">
+      <div className="pointer-events-auto flex w-full max-w-[920px] items-center gap-2 rounded-full bg-[#140e0c]/90 px-3 py-2 text-white shadow-[0_10px_40px_rgba(0,0,0,0.35)] md:gap-4 md:px-4">
         <a
           href="#top"
-          className="relative z-10 whitespace-nowrap font-display text-[1.35rem] leading-none tracking-[0.04em] sm:text-[1.65rem]"
           onClick={(event) => {
             event.preventDefault()
             go('#top')
           }}
+          className="shrink-0 font-display text-[1.35rem] leading-none tracking-[0.04em] md:text-2xl"
         >
           PIZZA MANIA
         </a>
-
-        <nav
-          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex"
-          aria-label="Primary"
-        >
+        <nav className="hidden flex-1 items-center justify-center gap-5 lg:flex" aria-label="Primary">
           {navLinks.map((link) => (
             <a
               key={link.id}
@@ -72,54 +66,44 @@ export function Navbar() {
                 go(link.href)
               }}
               className={cn(
-                'relative py-1 text-[11px] font-semibold tracking-[0.18em] transition-opacity',
+                'text-[13px] font-medium tracking-wide',
                 active === link.id ? 'text-white' : 'text-white/55 hover:text-white',
               )}
               aria-current={active === link.id ? 'true' : undefined}
             >
               {link.label}
-              <span
-                className={cn(
-                  'absolute -bottom-1 left-0 h-px w-full origin-left bg-mania transition-transform duration-300',
-                  active === link.id ? 'scale-x-100' : 'scale-x-0',
-                )}
-              />
             </a>
           ))}
         </nav>
-
-        <div className="relative z-10 flex items-center justify-end gap-3">
+        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
-            className="grid h-11 w-11 place-items-center lg:hidden"
+            className="grid h-9 w-9 place-items-center rounded-full border border-white/15 lg:hidden"
             aria-expanded={open}
             aria-label={open ? 'Close menu' : 'Open menu'}
             onClick={() => setOpen((value) => !value)}
           >
-            <span className="flex w-5 flex-col gap-1.5">
-              <span className="h-px w-full bg-white" />
-              <span className="h-px w-full bg-white" />
+            <span className="flex w-4 flex-col gap-1">
+              <span className="h-px bg-white" />
+              <span className="h-px bg-white" />
               <span className="h-px w-3/4 bg-white" />
             </span>
           </button>
-          <MagneticButton
-            className="relative bg-mania px-4 py-2.5 text-[11px] text-white sm:px-5"
+          <button
+            type="button"
             onClick={openCart}
-            ariaLabel={count > 0 ? `Order now, ${count} items` : undefined}
+            className="relative rounded-full bg-mania px-3 py-2 text-[12px] font-semibold text-white md:px-4"
+            aria-label={count > 0 ? `Order now, ${count} items` : 'Order now'}
           >
-            ORDER NOW
+            Order now
             {count > 0 ? (
-              <span
-                aria-hidden
-                className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[10px] font-bold tracking-normal text-mania"
-              >
+              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-mania">
                 {count}
               </span>
             ) : null}
-          </MagneticButton>
+          </button>
         </div>
       </div>
-
       <AnimatePresence>
         {open ? (
           <motion.nav
@@ -127,25 +111,22 @@ export function Navbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: EASE }}
-            className="absolute inset-x-0 top-full border-b border-white/10 bg-ink px-6 py-4 lg:hidden"
+            className="pointer-events-auto absolute left-3 right-3 top-[4.25rem] rounded-3xl bg-[#140e0c] px-5 py-3 lg:hidden"
             aria-label="Mobile"
           >
-            <ul className="flex flex-col">
-              {navLinks.map((link) => (
-                <li key={link.id}>
-                  <a
-                    href={link.href}
-                    className="block py-3 font-display text-3xl tracking-wide"
-                    onClick={(event) => {
-                      event.preventDefault()
-                      go(link.href)
-                    }}
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {navLinks.map((link) => (
+              <a
+                key={link.id}
+                href={link.href}
+                className="block py-2.5 font-display text-3xl tracking-wide"
+                onClick={(event) => {
+                  event.preventDefault()
+                  go(link.href)
+                }}
+              >
+                {link.label}
+              </a>
+            ))}
           </motion.nav>
         ) : null}
       </AnimatePresence>

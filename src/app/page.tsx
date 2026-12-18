@@ -6,6 +6,7 @@ import { MenuShowcase } from '@/components/MenuShowcase'
 import { Navbar } from '@/components/Navbar'
 import { OurStory } from '@/components/OurStory'
 import { PickCravings } from '@/components/PickCravings'
+import { PizzaCarousel } from '@/components/PizzaCarousel'
 import { SmoothScroll } from '@/components/SmoothScroll'
 
 export default function HomePage() {
@@ -20,6 +21,7 @@ export default function HomePage() {
       <Navbar />
       <main>
         <Hero />
+        <PizzaCarousel />
         <MenuShowcase />
         <Experience />
         <OurStory />

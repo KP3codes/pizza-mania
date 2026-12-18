@@ -1,121 +1,121 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import Image from 'next/image'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { AddButton } from '@/components/AddButton'
-import { SplitText } from '@/components/react-bits/SplitText'
-import { StudioPizza } from '@/components/StudioPizza'
-import { gsap } from '@/lib/gsap'
-import { formatPrice, menu, type MenuPizza } from '@/lib/menu'
+import { formatPrice, pizzas } from '@/lib/menu'
+import { scrollToY } from '@/lib/scroll'
+import { cn } from '@/lib/cn'
+import { EASE } from '@/lib/motion'
+import { usePinnedIndex } from '@/lib/usePinnedIndex'
 
-function MenuPanel({ pizza }: { pizza: MenuPizza }) {
-  const rootRef = useRef<HTMLElement>(null)
-  const wordRef = useRef<HTMLParagraphElement>(null)
-  const pieRef = useRef<HTMLDivElement>(null)
+export function MenuShowcase() {
+  const { rootRef, active, setActive } = usePinnedIndex(pizzas.length)
+  const reduce = useReducedMotion()
+  const pizza = pizzas[active]
 
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const choose = (index: number) => {
     const root = rootRef.current
-    const word = wordRef.current
-    const pie = pieRef.current
-    if (!root || !word || !pie) return
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        word,
-        { xPercent: -7 },
-        {
-          xPercent: 7,
-          ease: 'none',
-          force3D: true,
-          scrollTrigger: {
-            trigger: root,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        },
-      )
-      gsap.fromTo(
-        pie,
-        { y: 32, rotate: -8 },
-        {
-          y: -26,
-          rotate: 9,
-          ease: 'none',
-          force3D: true,
-          scrollTrigger: {
-            trigger: root,
-            start: 'top bottom',
-            end: 'bottom top',
-            scrub: true,
-          },
-        },
-      )
-    }, root)
-
-    return () => ctx.revert()
-  }, [])
+    const direct = window.matchMedia('(max-width: 1023px), (prefers-reduced-motion: reduce)').matches
+    if (!root || direct) {
+      setActive(index)
+      return
+    }
+    const start = window.scrollY + root.getBoundingClientRect().top
+    const distance = Math.max(root.offsetHeight - window.innerHeight, 0)
+    scrollToY(start + distance * ((index + 0.45) / pizzas.length))
+  }
 
   return (
     <section
       ref={rootRef}
-      id={pizza.id}
-      className="relative flex min-h-[100svh] items-center overflow-hidden"
-      style={{ background: pizza.background, color: pizza.foreground }}
+      id="menu"
+      className="pin-track relative bg-cream"
+      style={{ ['--pin-height' as string]: '600svh' }}
     >
-      <div className="pointer-events-none absolute inset-0 flex items-end justify-center overflow-hidden md:items-center">
-        <p
-          ref={wordRef}
-          data-text={pizza.giant}
-          aria-hidden
-          className="mega-distress select-none whitespace-nowrap font-display leading-none tracking-tight will-change-transform max-md:translate-y-6"
-          style={{ fontSize: 'clamp(6.5rem, 22vw, 20rem)', color: pizza.giantColor }}
-        >
-          {pizza.giant}
-        </p>
-      </div>
-
-      <div className="relative z-10 mx-auto grid w-full max-w-page items-center gap-10 px-6 py-28 lg:grid-cols-2 lg:px-16">
-        <div>
-          <p className="font-display text-7xl leading-none md:text-8xl">{pizza.index}</p>
-          <h2 className="mt-3 max-w-xl font-display text-[clamp(3rem,5vw,5.4rem)] leading-[0.88]">
-            <span className="sr-only">{pizza.kicker}</span>
-            <SplitText text={pizza.kicker} splitType="words" distressed />
+      <div className="pin-panel grid overflow-hidden lg:grid-cols-2">
+        <div className="flex flex-col justify-center bg-cream px-6 py-28 text-[#1A100E] md:px-12 lg:px-16">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.28em] text-mania">The menu</p>
+          <h2 className="mt-3 max-w-xl font-display text-[clamp(3.4rem,7vw,7.2rem)] leading-[0.84] text-mania">
+            SIX PIZZAS. ZERO BORING BITES.
           </h2>
-          <p className="mt-6 max-w-md text-base leading-relaxed md:text-lg" style={{ color: pizza.muted }}>
-            {pizza.description}
+          <p className="mt-5 max-w-md text-base leading-relaxed text-[#1A100E]/75 md:text-lg">
+            Six pies, one oven, and a different mania on every slice. Scroll and the board changes with you.
           </p>
-          <div className="mt-8 h-px w-16 bg-current opacity-40" />
-          <div className="mt-6 flex flex-wrap items-center gap-6">
-            <p className="font-display text-5xl leading-none">{formatPrice(pizza.price)}</p>
-            <AddButton
-              label="Add"
-              className={pizza.buttonClass}
-              item={{
-                id: pizza.id,
-                name: pizza.name,
-                price: pizza.price,
-                image: pizza.image,
-              }}
-            />
+          <div className="mt-8 flex flex-wrap gap-2">
+            {pizzas.map((item, index) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => choose(index)}
+                className={cn(
+                  'h-9 min-w-9 rounded-full px-2 text-[12px] font-semibold',
+                  index === active ? 'bg-mania text-white' : 'bg-black/5 text-[#1A100E]',
+                )}
+                aria-label={item.name}
+                aria-pressed={index === active}
+              >
+                {item.index}
+              </button>
+            ))}
           </div>
+          <p className="mt-4 hidden text-[12px] font-semibold uppercase tracking-[0.22em] text-[#1A100E]/50 lg:block">
+            Scroll to explore
+          </p>
         </div>
-        <div className="relative">
-          <div ref={pieRef} className="mx-auto w-[min(100%,520px)] will-change-transform">
-            <StudioPizza src={pizza.image} alt={pizza.alt} />
+
+        <div
+          className="relative flex min-h-[70svh] items-center overflow-hidden px-6 py-16 transition-colors duration-500 md:px-12 lg:min-h-0 lg:px-14"
+          style={{ backgroundColor: pizza.color, color: pizza.ink }}
+        >
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={pizza.id}
+              initial={reduce ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduce ? undefined : { opacity: 0, y: -12 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="relative z-10 max-w-md"
+            >
+              <p className="font-display text-6xl leading-none md:text-7xl">{pizza.index}</p>
+              <h3 className="mt-2 font-display text-[clamp(2.6rem,4.5vw,4.6rem)] leading-[0.86]">
+                {pizza.kicker}
+              </h3>
+              <p className="mt-4 max-w-sm text-base leading-relaxed opacity-80">{pizza.description}</p>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {pizza.tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-current/30 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <p className="rounded-full bg-white px-4 py-2 font-display text-3xl leading-none text-[#1A100E]">
+                  {formatPrice(pizza.price)}
+                </p>
+                <AddButton
+                  label="Add"
+                  className={pizza.ink === '#FFFFFF' ? 'bg-white text-mania' : 'bg-[#1A100E] text-butter'}
+                  item={pizza}
+                />
+              </div>
+            </motion.div>
+          </AnimatePresence>
+          <div className="pointer-events-none absolute -right-[18%] bottom-[-6%] w-[min(78%,460px)] md:-right-[8%] md:w-[min(62%,520px)]">
+            <Image
+              src={pizza.image}
+              alt=""
+              width={1200}
+              height={1200}
+              unoptimized
+              className="h-auto w-full"
+            />
           </div>
         </div>
       </div>
     </section>
-  )
-}
-
-export function MenuShowcase() {
-  return (
-    <div id="menu">
-      {menu.map((pizza) => (
-        <MenuPanel key={pizza.id} pizza={pizza} />
-      ))}
-    </div>
   )
 }
