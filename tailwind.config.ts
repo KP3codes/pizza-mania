@@ -5,11 +5,13 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        mania: '#D91E18',
+        mania: '#D7193A',
         espresso: '#1E1916',
-        ink: '#14100E',
-        butter: '#F5E6A8',
-        forest: '#18392B',
+        ink: '#1A100E',
+        cocoa: '#2A1A14',
+        cream: '#F6F1E8',
+        butter: '#F3C94E',
+        forest: '#1B9A58',
       },
       fontFamily: {
         display: ['var(--font-display)', 'Impact', 'Arial Narrow', 'sans-serif'],

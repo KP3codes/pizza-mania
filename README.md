@@ -1,6 +1,6 @@
 # Pizza Mania
 
-Different slice, different mania. A static Next.js site for wood-fired pies: scroll-driven menu sections, a cheese-pull experience, and a slide-over order tray.
+Different slice, different mania. A static Next.js site: dark hero, orbiting pizza carousel, pinned six-pizza menu, cheese-pull experience, and a pizza that builds itself.
 
 ## Stack
 
@@ -28,16 +28,4 @@ npm run dev
 
 ## Assets
 
-Studio photos and the cheese-pull film live in `public/assets/`:
-
-- `pizza-margherita.webp`
-- `pizza-inferno.webp`
-- `pizza-four-cheese.webp`
-- `pizza-garden-pesto.webp`
-- `pizza-smoky.webp`
-- `pizza-luxurious.webp`
-- `experience-cheese-pull.webp`
-- `experience-cheese-pull.mp4`
-- `story-dough.webp`
-- `story-toppings.webp`
-- `story-oven.webp`
+Transparent cutouts, build stages, ingredients, and the cheese-pull film live in `public/assets/v2/`.

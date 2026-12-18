@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
-import { Anton, Plus_Jakarta_Sans } from 'next/font/google'
+import { Bebas_Neue, Plus_Jakarta_Sans } from 'next/font/google'
 import { OrderProvider } from '@/components/OrderProvider'
 import './globals.css'
 
-const display = Anton({
+const display = Bebas_Neue({
   weight: '400',
   subsets: ['latin'],
   variable: '--font-display',
@@ -20,7 +20,7 @@ const sans = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: 'Pizza Mania — Different Slice, Different Mania',
   description:
-    'Wood-fired pies with a different mania on every slice. Classic Margherita, Pepperoni Inferno, Four Cheese Fantasy, and Garden Pesto.',
+    'Wood-fired pies with a different mania on every slice. Six pizzas, zero boring bites.'
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
