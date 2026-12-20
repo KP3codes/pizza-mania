@@ -23,11 +23,9 @@ export function getLenis() {
 export function scrollToSelector(selector: string, offset = 0) {
   const target = document.querySelector(selector)
   if (!(target instanceof HTMLElement)) return
-  const narrow = window.matchMedia('(max-width: 1023px)').matches
-  const resolved = selector === '#our-story' && narrow ? -80 : offset
-  if (current) current.scrollTo(target, { offset: resolved, duration: 1.15 })
+  if (current) current.scrollTo(target, { offset, duration: 1.15 })
   else {
-    const top = target.getBoundingClientRect().top + window.scrollY + resolved
+    const top = target.getBoundingClientRect().top + window.scrollY + offset
     window.scrollTo({ top, behavior: 'smooth' })
   }
 }
