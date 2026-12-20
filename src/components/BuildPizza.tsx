@@ -90,7 +90,7 @@ export function BuildPizza() {
   }
 
   return (
-    <section id="build" data-tone={theme.scheme} className="theme-wash">
+    <section id="build" data-tone={theme.scheme} className="theme-wash" style={{ color: theme.ink, backgroundColor: theme.bg }}>
       <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 sm:gap-12 sm:py-24 md:px-10 lg:grid-cols-2 lg:py-28">
         <div className="min-w-0">
           <p className="eyebrow text-accent">Build your own pizza</p>

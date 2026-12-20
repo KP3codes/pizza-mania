@@ -53,9 +53,12 @@ export function Hero() {
 
   useEffect(() => {
     if (reduce || paused) return
-    const timer = window.setInterval(() => setIndex(index + 1), 6500)
+    const timer = window.setInterval(() => {
+      if (ref.current?.classList.contains('is-paused')) return
+      setIndex(index + 1)
+    }, 6500)
     return () => window.clearInterval(timer)
-  }, [index, paused, reduce, setIndex])
+  }, [index, paused, reduce, ref, setIndex])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

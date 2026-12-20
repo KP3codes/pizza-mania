@@ -20,7 +20,12 @@ export function PickCravings() {
   }
 
   return (
-    <section id="cravings" data-tone={theme.scheme} className="theme-wash overflow-x-clip">
+    <section
+      id="cravings"
+      data-tone={theme.scheme}
+      className="theme-wash overflow-x-clip"
+      style={{ color: theme.ink, backgroundColor: theme.bg }}
+    >
       <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24 md:px-10">
         <p className="eyebrow text-accent">Pick your cravings</p>
         <h2 className="headline mt-4 max-w-xl text-[clamp(2.15rem,7.2vw,3.75rem)]">

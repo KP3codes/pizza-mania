@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { AddButton } from '@/components/AddButton'
 import { useTheme } from '@/components/ThemeProvider'
@@ -10,20 +10,26 @@ import { cn } from '@/lib/cn'
 export function MenuShowcase() {
   const { index, pizza, setIndex, theme } = useTheme()
   const [hover, setHover] = useState<number | null>(null)
-  const preview = pizzas[hover ?? index] ?? pizza
+  const preview = pizzas[index] ?? pizza
+  const frame = useRef(0)
+  const hoverLock = useRef(false)
 
   useEffect(() => {
     const pick = () => {
+      frame.current = 0
+      if (hoverLock.current) return
       const section = document.getElementById('menu')
       if (!section) return
       const bounds = section.getBoundingClientRect()
       if (bounds.bottom < 80 || bounds.top > window.innerHeight - 80) return
-      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-menu-row]'))
+      const rows = Array.from(section.querySelectorAll<HTMLElement>('[data-menu-row]'))
       if (!rows.length) return
       const marker = window.innerHeight * 0.42
-      let best = 0
+      let best = Number(rows[0].getAttribute('data-menu-row'))
       let bestDistance = Infinity
-      rows.forEach((row, rowIndex) => {
+      rows.forEach((row) => {
+        const rowIndex = Number(row.getAttribute('data-menu-row'))
+        if (!Number.isFinite(rowIndex)) return
         const rect = row.getBoundingClientRect()
         const distance = Math.abs(rect.top + rect.height / 2 - marker)
         if (distance < bestDistance) {
@@ -34,17 +40,28 @@ export function MenuShowcase() {
       setIndex(best)
     }
 
+    const schedule = () => {
+      if (frame.current) return
+      frame.current = window.requestAnimationFrame(pick)
+    }
+
     pick()
-    window.addEventListener('scroll', pick, { passive: true })
-    window.addEventListener('resize', pick)
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
     return () => {
-      window.removeEventListener('scroll', pick)
-      window.removeEventListener('resize', pick)
+      if (frame.current) window.cancelAnimationFrame(frame.current)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
     }
   }, [setIndex])
 
   return (
-    <section id="menu" data-tone={theme.scheme} className="theme-surface overflow-x-clip" style={{ color: 'var(--ink)' }}>
+    <section
+      id="menu"
+      data-tone={theme.scheme}
+      className="theme-surface overflow-x-clip"
+      style={{ color: theme.ink, backgroundColor: theme.bgLight }}
+    >
       <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 sm:gap-12 sm:py-24 md:px-10 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:py-32">
         <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
           <p className="eyebrow text-accent">The menu</p>
@@ -81,17 +98,35 @@ export function MenuShowcase() {
                 <button
                   type="button"
                   data-menu-row={itemIndex}
-                  onMouseEnter={() => {
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== 'mouse') return
+                    hoverLock.current = true
                     setHover(itemIndex)
                     setIndex(itemIndex)
                   }}
-                  onMouseLeave={() => setHover(null)}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType !== 'mouse') return
+                    hoverLock.current = false
+                    setHover(null)
+                  }}
                   onFocus={() => {
+                    if (!window.matchMedia('(pointer: fine)').matches) {
+                      setIndex(itemIndex)
+                      return
+                    }
+                    hoverLock.current = true
                     setHover(itemIndex)
                     setIndex(itemIndex)
                   }}
-                  onBlur={() => setHover(null)}
-                  onClick={() => setIndex(itemIndex)}
+                  onBlur={() => {
+                    hoverLock.current = false
+                    setHover(null)
+                  }}
+                  onClick={() => {
+                    hoverLock.current = false
+                    setHover(null)
+                    setIndex(itemIndex)
+                  }}
                   className={cn(
                     'grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-current/10 py-4 text-left sm:gap-4 sm:py-5',
                     on && 'text-accent',

@@ -51,7 +51,13 @@ export function OurStory() {
   }, [])
 
   return (
-    <section id="our-story" ref={sectionRef} data-tone={theme.scheme} className="theme-surface overflow-x-clip">
+    <section
+      id="our-story"
+      ref={sectionRef}
+      data-tone={theme.scheme}
+      className="theme-surface overflow-x-clip"
+      style={{ color: theme.ink, backgroundColor: theme.bgLight }}
+    >
       <div className="mx-auto grid max-w-6xl gap-6 px-6 py-16 md:px-10 lg:grid-cols-2 lg:gap-8 lg:py-0">
         <div className="min-w-0 lg:sticky lg:top-16 lg:flex lg:h-[calc(100svh-4rem)] lg:items-center">
           <div>
