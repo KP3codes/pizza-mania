@@ -13,11 +13,13 @@ export function MenuShowcase() {
   const preview = pizzas[index] ?? pizza
   const frame = useRef(0)
   const hoverLock = useRef(false)
+  const pinned = useRef<number | null>(null)
+  const scheduleRef = useRef<(releasePin?: boolean) => void>(() => {})
 
   useEffect(() => {
     const pick = () => {
       frame.current = 0
-      if (hoverLock.current) return
+      if (hoverLock.current || pinned.current !== null) return
       const section = document.getElementById('menu')
       if (!section) return
       const bounds = section.getBoundingClientRect()
@@ -40,18 +42,22 @@ export function MenuShowcase() {
       setIndex(best)
     }
 
-    const schedule = () => {
+    const schedule = (releasePin = false) => {
+      if (releasePin) pinned.current = null
       if (frame.current) return
       frame.current = window.requestAnimationFrame(pick)
     }
 
+    scheduleRef.current = schedule
     pick()
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
+    const onScroll = () => schedule(true)
+    const onResize = () => schedule(true)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize)
     return () => {
       if (frame.current) window.cancelAnimationFrame(frame.current)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
     }
   }, [setIndex])
 
@@ -100,6 +106,7 @@ export function MenuShowcase() {
                   data-menu-row={itemIndex}
                   onPointerEnter={(event) => {
                     if (event.pointerType !== 'mouse') return
+                    pinned.current = null
                     hoverLock.current = true
                     setHover(itemIndex)
                     setIndex(itemIndex)
@@ -108,21 +115,26 @@ export function MenuShowcase() {
                     if (event.pointerType !== 'mouse') return
                     hoverLock.current = false
                     setHover(null)
+                    scheduleRef.current()
                   }}
                   onFocus={() => {
                     if (!window.matchMedia('(pointer: fine)').matches) {
                       setIndex(itemIndex)
                       return
                     }
+                    pinned.current = null
                     hoverLock.current = true
                     setHover(itemIndex)
                     setIndex(itemIndex)
                   }}
-                  onBlur={() => {
+                  onBlur={(event) => {
+                    if (event.currentTarget.matches(':hover')) return
                     hoverLock.current = false
                     setHover(null)
+                    scheduleRef.current()
                   }}
                   onClick={() => {
+                    pinned.current = itemIndex
                     hoverLock.current = false
                     setHover(null)
                     setIndex(itemIndex)
