@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { AddButton } from '@/components/AddButton'
 import { useTheme } from '@/components/ThemeProvider'
 import { formatPrice, pizzas } from '@/lib/menu'
 import { cn } from '@/lib/cn'
@@ -12,22 +13,50 @@ export function MenuShowcase() {
   const preview = pizzas[hover ?? index] ?? pizza
 
   useEffect(() => {
-    if (window.matchMedia('(min-width: 1024px)').matches) return
-    const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-menu-row]'))
-    if (!rows.length) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (!visible) return
-        const next = Number(visible.target.getAttribute('data-menu-row'))
-        if (Number.isFinite(next)) setIndex(next)
-      },
-      { threshold: 0.6, rootMargin: '-20% 0px -35% 0px' },
-    )
-    rows.forEach((row) => observer.observe(row))
-    return () => observer.disconnect()
+    const media = window.matchMedia('(min-width: 1024px)')
+    let observer: IntersectionObserver | null = null
+    const visible = new Map<Element, number>()
+
+    const stop = () => {
+      observer?.disconnect()
+      observer = null
+      visible.clear()
+    }
+
+    const start = () => {
+      stop()
+      if (media.matches) return
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-menu-row]'))
+      if (!rows.length) return
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) visible.set(entry.target, entry.intersectionRatio)
+            else visible.delete(entry.target)
+          }
+          let best: Element | null = null
+          let bestRatio = 0
+          for (const [node, ratio] of visible) {
+            if (ratio > bestRatio) {
+              bestRatio = ratio
+              best = node
+            }
+          }
+          if (!best) return
+          const next = Number(best.getAttribute('data-menu-row'))
+          if (Number.isFinite(next)) setIndex(next)
+        },
+        { threshold: [0, 0.25, 0.4, 0.6, 0.8, 1], rootMargin: '-20% 0px -35% 0px' },
+      )
+      rows.forEach((row) => observer?.observe(row))
+    }
+
+    start()
+    media.addEventListener('change', start)
+    return () => {
+      media.removeEventListener('change', start)
+      stop()
+    }
   }, [setIndex])
 
   return (
@@ -58,6 +87,7 @@ export function MenuShowcase() {
             />
           </div>
           <p className="mt-4 text-sm opacity-70">{preview.note}</p>
+          <AddButton label="Add to order" className="btn-accent mt-5" item={preview} />
         </div>
         <ul className="min-w-0">
           {pizzas.map((item, itemIndex) => {

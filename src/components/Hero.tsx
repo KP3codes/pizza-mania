@@ -59,6 +59,9 @@ export function Hero() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.target instanceof HTMLElement) {
+        if (event.target.isContentEditable || event.target.closest('input, textarea, select')) return
+      }
       const hero = document.getElementById('hero')
       if (!hero) return
       const rect = hero.getBoundingClientRect()

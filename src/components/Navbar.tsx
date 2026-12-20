@@ -24,6 +24,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
   const activeRef = useRef('')
+  const headerRef = useRef<HTMLElement>(null)
   const onDark = tone === 'dark'
 
   useEffect(() => {
@@ -134,13 +135,21 @@ export function Navbar() {
   }
 
   const revealed = pastHero || open
-  const accent = onDark ? 'var(--accent)' : 'var(--accent)'
+
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header) return
+    if (revealed) header.removeAttribute('inert')
+    else header.setAttribute('inert', '')
+  }, [revealed])
 
   return (
     <header
+      ref={headerRef}
+      aria-hidden={!revealed}
       className={cn(
         'site-header fixed inset-x-0 top-0 z-50 max-w-full transition-[transform,opacity,background-color,color] duration-500 ease-out',
-        revealed ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-full opacity-0',
+        revealed ? 'translate-y-0 opacity-100' : 'pointer-events-none invisible -translate-y-full opacity-0',
         onDark ? 'text-cream' : 'text-[color:var(--ink)]',
       )}
       style={
@@ -174,7 +183,7 @@ export function Navbar() {
                 go(link.href)
               }}
               className="whitespace-nowrap text-[13px] font-medium tracking-wide transition-opacity hover:opacity-70"
-              style={active === link.id ? { boxShadow: `inset 0 -1.5px 0 ${accent}` } : undefined}
+              style={active === link.id ? { boxShadow: 'inset 0 -1.5px 0 var(--accent)' } : undefined}
               aria-current={active === link.id ? 'true' : undefined}
             >
               {link.label}
@@ -214,7 +223,7 @@ export function Navbar() {
               onDark ? 'border-cream/35' : 'border-current/25',
             )}
             aria-expanded={open}
-            aria-controls="site-menu"
+            aria-controls={open ? 'site-menu' : undefined}
             onClick={() => setOpen((value) => !value)}
           >
             {open ? 'Close' : 'Menu'}

@@ -91,6 +91,7 @@ export function FloatingIngredients({ items }: { items: FloatItem[] }) {
       const entry = state.find((item) => item.node === node)
       if (!entry) return
       event.preventDefault()
+      gsap.killTweensOf(entry)
       node.setPointerCapture(event.pointerId)
       node.classList.add('is-grabbing')
       entry.dragging = true
@@ -138,6 +139,7 @@ export function FloatingIngredients({ items }: { items: FloatItem[] }) {
     window.addEventListener('pointerup', release)
     window.addEventListener('pointercancel', release)
     return () => {
+      state.forEach((entry) => gsap.killTweensOf(entry))
       layer.removeEventListener('pointermove', onMove)
       layer.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointermove', onPointerMove)

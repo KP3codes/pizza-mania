@@ -32,15 +32,18 @@ export function OurStory() {
             },
           )
         }
-        articles.forEach((article, index) => {
-          ScrollTrigger.create({
-            trigger: article,
-            start: 'top 55%',
-            end: 'bottom 45%',
-            onToggle: (self) => {
-              if (self.isActive) setChapter(index)
-            },
-          })
+      })
+      if (lineRef.current && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        gsap.set(lineRef.current, { scaleY: 1 })
+      }
+      articles.forEach((article, index) => {
+        ScrollTrigger.create({
+          trigger: article,
+          start: 'top 55%',
+          end: 'bottom 45%',
+          onToggle: (self) => {
+            if (self.isActive) setChapter(index)
+          },
         })
       })
     }, section)

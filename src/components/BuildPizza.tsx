@@ -61,11 +61,11 @@ export function BuildPizza() {
 
   const sauceMeta = SAUCES.find((item) => item.id === sauce) ?? SAUCES[0]
   const preview = useMemo(() => {
-    if (cheese === 'mozzarella' && sauce === 'tomato' && toppings.length <= 1) {
-      return '/assets/v2/stage-4-finished.webp'
-    }
     if (finish === 'inferno' || toppings.includes('chili') || toppings.includes('pepperoni')) {
       return '/assets/v2/hero-inferno.webp'
+    }
+    if (cheese === 'mozzarella' && sauce === 'tomato' && toppings.length <= 1) {
+      return '/assets/v2/stage-4-finished.webp'
     }
     if (cheese === 'burrata' || toppings.includes('mushroom')) return '/assets/v2/hero-luxurious.webp'
     if (sauce === 'pesto') return '/assets/v2/hero-garden-pesto.webp'

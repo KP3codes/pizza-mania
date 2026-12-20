@@ -48,7 +48,6 @@ function ExperienceRoot() {
       header?.setAttribute('inert', '')
       main?.setAttribute('inert', '')
     } else {
-      header?.removeAttribute('inert')
       main?.removeAttribute('inert')
     }
     window.dispatchEvent(new CustomEvent('pm-lenis', { detail: locked ? 'stop' : 'start' }))

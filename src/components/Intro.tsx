@@ -15,6 +15,7 @@ type Props = {
 export function Intro({ active, onDone }: Props) {
   const [leaving, setLeaving] = useState(false)
   const finished = useRef(false)
+  const doneTimer = useRef<number | null>(null)
   const onDoneRef = useRef(onDone)
   const titleRef = useRef<HTMLParagraphElement>(null)
   const subRef = useRef<HTMLParagraphElement>(null)
@@ -31,7 +32,13 @@ export function Intro({ active, onDone }: Props) {
       /* private mode */
     }
     setLeaving(true)
-    window.setTimeout(() => onDoneRef.current(), 280)
+    doneTimer.current = window.setTimeout(() => onDoneRef.current(), 280)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (doneTimer.current) window.clearTimeout(doneTimer.current)
+    }
   }, [])
 
   useEffect(() => {

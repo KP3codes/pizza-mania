@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Image from 'next/image'
 import { AddButton } from '@/components/AddButton'
 import { useTheme } from '@/components/ThemeProvider'
@@ -10,11 +10,13 @@ import { cn } from '@/lib/cn'
 export function PickCravings() {
   const { theme, setPizzaId } = useTheme()
   const [selected, setSelected] = useState(0)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const craving = cravings[selected]
 
-  const choose = (index: number) => {
+  const choose = (index: number, focus = false) => {
     setSelected(index)
     setPizzaId(cravings[index].id)
+    if (focus) tabRefs.current[index]?.focus()
   }
 
   return (
@@ -32,15 +34,19 @@ export function PickCravings() {
           {cravings.map((item, index) => (
             <button
               key={item.id}
+              ref={(node) => {
+                tabRefs.current[index] = node
+              }}
               type="button"
               role="tab"
               aria-selected={index === selected}
+              tabIndex={index === selected ? 0 : -1}
               onClick={() => choose(index)}
               onKeyDown={(event) => {
                 if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
                 event.preventDefault()
                 const dir = event.key === 'ArrowRight' ? 1 : -1
-                choose((selected + dir + cravings.length) % cravings.length)
+                choose((selected + dir + cravings.length) % cravings.length, true)
               }}
               className={cn(
                 'min-h-11 shrink-0 rounded-full px-4 py-2 text-sm',
