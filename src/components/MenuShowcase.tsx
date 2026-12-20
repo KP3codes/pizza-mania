@@ -13,49 +13,33 @@ export function MenuShowcase() {
   const preview = pizzas[hover ?? index] ?? pizza
 
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)')
-    let observer: IntersectionObserver | null = null
-    const visible = new Map<Element, number>()
-
-    const stop = () => {
-      observer?.disconnect()
-      observer = null
-      visible.clear()
-    }
-
-    const start = () => {
-      stop()
-      if (media.matches) return
+    const pick = () => {
+      const section = document.getElementById('menu')
+      if (!section) return
+      const bounds = section.getBoundingClientRect()
+      if (bounds.bottom < 80 || bounds.top > window.innerHeight - 80) return
       const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-menu-row]'))
       if (!rows.length) return
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) visible.set(entry.target, entry.intersectionRatio)
-            else visible.delete(entry.target)
-          }
-          let best: Element | null = null
-          let bestRatio = 0
-          for (const [node, ratio] of visible) {
-            if (ratio > bestRatio) {
-              bestRatio = ratio
-              best = node
-            }
-          }
-          if (!best) return
-          const next = Number(best.getAttribute('data-menu-row'))
-          if (Number.isFinite(next)) setIndex(next)
-        },
-        { threshold: [0, 0.25, 0.4, 0.6, 0.8, 1], rootMargin: '-20% 0px -35% 0px' },
-      )
-      rows.forEach((row) => observer?.observe(row))
+      const marker = window.innerHeight * 0.42
+      let best = 0
+      let bestDistance = Infinity
+      rows.forEach((row, rowIndex) => {
+        const rect = row.getBoundingClientRect()
+        const distance = Math.abs(rect.top + rect.height / 2 - marker)
+        if (distance < bestDistance) {
+          bestDistance = distance
+          best = rowIndex
+        }
+      })
+      setIndex(best)
     }
 
-    start()
-    media.addEventListener('change', start)
+    pick()
+    window.addEventListener('scroll', pick, { passive: true })
+    window.addEventListener('resize', pick)
     return () => {
-      media.removeEventListener('change', start)
-      stop()
+      window.removeEventListener('scroll', pick)
+      window.removeEventListener('resize', pick)
     }
   }, [setIndex])
 
