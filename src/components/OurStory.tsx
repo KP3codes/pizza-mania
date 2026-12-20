@@ -1,76 +1,94 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
+import { useTheme } from '@/components/ThemeProvider'
 import { storyStages } from '@/lib/menu'
-import { scrollToY } from '@/lib/scroll'
-import { usePinnedIndex } from '@/lib/usePinnedIndex'
-import { cn } from '@/lib/cn'
+import { gsap, ScrollTrigger } from '@/lib/gsap'
 
 export function OurStory() {
-  const { rootRef, active, setActive } = usePinnedIndex(storyStages.length)
-  const stage = storyStages[active]
+  const { theme } = useTheme()
+  const sectionRef = useRef<HTMLElement>(null)
+  const lineRef = useRef<HTMLDivElement>(null)
+  const [chapter, setChapter] = useState(0)
+  const current = storyStages[chapter]
 
-  const choose = (index: number) => {
-    const root = rootRef.current
-    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setActive(index)
-      return
-    }
-    const start = window.scrollY + root.getBoundingClientRect().top
-    const distance = Math.max(root.offsetHeight - window.innerHeight, 0)
-    scrollToY(start + distance * ((index + 0.45) / storyStages.length))
-  }
+  useEffect(() => {
+    const section = sectionRef.current
+    if (!section) return
+    const articles = Array.from(section.querySelectorAll<HTMLElement>('[data-chapter]'))
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        if (lineRef.current) {
+          gsap.fromTo(
+            lineRef.current,
+            { scaleY: 0 },
+            {
+              scaleY: 1,
+              ease: 'none',
+              transformOrigin: 'top center',
+              scrollTrigger: { trigger: section, start: 'top 60%', end: 'bottom 40%', scrub: true },
+            },
+          )
+        }
+        articles.forEach((article, index) => {
+          ScrollTrigger.create({
+            trigger: article,
+            start: 'top 55%',
+            end: 'bottom 45%',
+            onToggle: (self) => {
+              if (self.isActive) setChapter(index)
+            },
+          })
+        })
+      })
+    }, section)
+    return () => ctx.revert()
+  }, [])
 
   return (
-    <section
-      ref={rootRef}
-      id="our-story"
-      className="pin-track relative bg-cream text-[#1A100E]"
-      style={{ ['--pin-height' as string]: '420svh' }}
-    >
-      <div className="pin-panel mx-auto grid max-w-page items-center gap-8 overflow-hidden px-6 py-28 lg:grid-cols-2 lg:px-16">
-        <div>
-          <p className="font-display text-[clamp(2rem,4vw,3.4rem)] leading-none text-mania">
-            GOOD PIZZA TAKES GOOD THINGS.
-          </p>
-          <p className="mt-6 text-sm font-semibold tracking-[0.2em] text-[#1A100E]/50">
-            {stage.index} / 04
-          </p>
-          <h2 className="mt-2 font-display text-[clamp(3.4rem,7vw,6.5rem)] leading-[0.84]">{stage.title}</h2>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-[#1A100E]/75">{stage.copy}</p>
-          <div className="mt-8 flex max-w-sm gap-2">
-            {storyStages.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/10"
-                aria-label={item.title}
-                onClick={() => choose(index)}
-              >
-                <span
-                  className={cn(
-                    'block h-full origin-left bg-[#1A100E] transition-transform duration-500',
-                    index <= active ? 'scale-x-100' : 'scale-x-0',
-                  )}
-                />
-              </button>
-            ))}
+    <section id="our-story" ref={sectionRef} data-tone={theme.scheme} className="theme-surface overflow-x-clip">
+      <div className="mx-auto grid max-w-6xl gap-6 px-6 py-16 md:px-10 lg:grid-cols-2 lg:gap-8 lg:py-0">
+        <div className="min-w-0 lg:sticky lg:top-16 lg:flex lg:h-[calc(100svh-4rem)] lg:items-center">
+          <div>
+            <p className="eyebrow opacity-70">Our story</p>
+            <h2 className="headline mt-4 max-w-md text-[clamp(2.15rem,7vw,3.5rem)] md:text-[56px]">
+              Good pizza takes good things.
+            </h2>
+            <div key={current.id} className="rise-in relative mt-8 aspect-square w-40 sm:w-52">
+              <Image
+                src={current.image}
+                alt={current.alt}
+                width={1200}
+                height={1200}
+                unoptimized
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <p className="mt-4 text-sm uppercase tracking-[0.16em] opacity-80">
+              {current.index} / 04
+            </p>
           </div>
         </div>
-        <div className="relative mx-auto aspect-square w-[min(92vw,520px)]">
+        <div className="relative">
+          <div
+            ref={lineRef}
+            aria-hidden
+            className="absolute bottom-8 left-0 top-8 hidden w-px origin-top scale-y-0 bg-current opacity-30 lg:block"
+          />
           {storyStages.map((item, index) => (
-            <Image
+            <article
               key={item.id}
-              src={item.image}
-              alt={index === active ? item.alt : ''}
-              width={1200}
-              height={1200}
-              unoptimized
-              className={cn(
-                'absolute inset-0 h-full w-full object-contain transition-opacity duration-500',
-                index === active ? 'opacity-100' : 'opacity-0',
-              )}
-            />
+              data-chapter={index}
+              className="flex min-h-[46svh] items-center pl-0 sm:min-h-[58svh] lg:min-h-[70vh] lg:pl-10"
+            >
+              <div className={index === chapter ? 'min-w-0 opacity-100' : 'min-w-0 opacity-40'}>
+                <p className="eyebrow">{item.index}</p>
+                <h3 className="mt-3 font-serif text-3xl font-normal sm:text-4xl">{item.title}</h3>
+                <p className="mt-4 max-w-md text-base leading-relaxed opacity-80">{item.copy}</p>
+              </div>
+            </article>
           ))}
         </div>
       </div>

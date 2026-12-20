@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
+import { gsap } from '@/lib/gsap'
 
 export type FloatItem = {
   src: string
@@ -10,8 +11,9 @@ export type FloatItem = {
   depth: number
   size: number
   duration: number
-  blur?: boolean
+  rot?: number
   delay?: number
+  hideOnMobile?: boolean
 }
 
 export function usePauseOffscreen<T extends HTMLElement>() {
@@ -47,65 +49,133 @@ export function FloatingIngredients({ items }: { items: FloatItem[] }) {
   useEffect(() => {
     const layer = layerRef.current
     if (!layer) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (window.matchMedia('(pointer: coarse)').matches) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const coarse = window.matchMedia('(pointer: coarse)').matches
+
+    const nodes = Array.from(layer.querySelectorAll<HTMLElement>('[data-float]'))
+    const state = nodes.map((node) => ({
+      node,
+      x: 0,
+      y: 0,
+      dragging: false,
+      pointer: 0,
+      startX: 0,
+      startY: 0,
+      originX: 0,
+      originY: 0,
+    }))
+
+    const paint = (entry: (typeof state)[number], parallaxX = 0, parallaxY = 0) => {
+      const rot = Number(entry.node.dataset.rot) || 0
+      entry.node.style.transform = `translate3d(${(entry.x + parallaxX).toFixed(1)}px, ${(entry.y + parallaxY).toFixed(1)}px, 0) rotate(${rot}deg)`
+    }
+
+    let parallaxX = 0
+    let parallaxY = 0
 
     const onMove = (event: PointerEvent) => {
+      if (reduce || coarse) return
       const rect = layer.getBoundingClientRect()
-      const x = (event.clientX - rect.left) / rect.width - 0.5
-      const y = (event.clientY - rect.top) / rect.height - 0.5
-      layer.querySelectorAll<HTMLElement>('[data-depth]').forEach((node) => {
-        const depth = Number(node.dataset.depth) || 0
-        node.style.transform = `translate3d(${(x * depth).toFixed(1)}px, ${(y * depth).toFixed(1)}px, 0)`
+      parallaxX = (event.clientX - rect.left) / rect.width - 0.5
+      parallaxY = (event.clientY - rect.top) / rect.height - 0.5
+      state.forEach((entry) => {
+        if (entry.dragging) return
+        const depth = Number(entry.node.dataset.depth) || 0
+        paint(entry, parallaxX * depth, parallaxY * depth)
+      })
+    }
+
+    const onPointerDown = (event: PointerEvent) => {
+      const node = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-float]')
+      if (!node || reduce) return
+      const entry = state.find((item) => item.node === node)
+      if (!entry) return
+      event.preventDefault()
+      node.setPointerCapture(event.pointerId)
+      node.classList.add('is-grabbing')
+      entry.dragging = true
+      entry.pointer = event.pointerId
+      entry.startX = event.clientX
+      entry.startY = event.clientY
+      entry.originX = entry.x
+      entry.originY = entry.y
+    }
+
+    const onPointerMove = (event: PointerEvent) => {
+      const entry = state.find((item) => item.dragging && item.pointer === event.pointerId)
+      if (!entry) return
+      entry.x = entry.originX + (event.clientX - entry.startX)
+      entry.y = entry.originY + (event.clientY - entry.startY)
+      paint(entry)
+    }
+
+    const release = (event: PointerEvent) => {
+      const entry = state.find((item) => item.dragging && item.pointer === event.pointerId)
+      if (!entry) return
+      entry.dragging = false
+      entry.node.classList.remove('is-grabbing')
+      const depth = Number(entry.node.dataset.depth) || 0
+      const targetX = coarse || reduce ? 0 : parallaxX * depth
+      const targetY = coarse || reduce ? 0 : parallaxY * depth
+      if (reduce) {
+        entry.x = 0
+        entry.y = 0
+        paint(entry)
+        return
+      }
+      gsap.to(entry, {
+        x: 0,
+        y: 0,
+        duration: 0.7,
+        ease: 'power3.out',
+        onUpdate: () => paint(entry, targetX, targetY),
       })
     }
 
     layer.addEventListener('pointermove', onMove)
-    return () => layer.removeEventListener('pointermove', onMove)
-  }, [])
+    layer.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      layer.removeEventListener('pointermove', onMove)
+      layer.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+  }, [items])
 
   return (
-    <div ref={layerRef} className="pointer-events-none absolute inset-0 z-[5]" aria-hidden>
-      {items.map((item) => (
-        <div key={item.src + item.className} data-depth={item.depth} className={`absolute ${item.className}`}>
-          <div
-            className="drift"
-            style={{ animationDuration: `${item.duration}s`, animationDelay: `${item.delay ?? 0}s` }}
-          >
-            <Image
-              src={item.src}
-              alt=""
-              width={item.size}
-              height={item.size}
-              unoptimized
-              className={item.blur ? 'h-auto w-full blur-[1.5px]' : 'h-auto w-full'}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-const RINGS = [340, 520, 700, 900]
-
-export function OrbitField() {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      {RINGS.map((size, index) => (
+    <div ref={layerRef} className="absolute inset-0 z-[5]" aria-hidden>
+      {items.map((item, index) => (
         <div
-          key={size}
-          className="orbit-spin absolute left-1/2 top-[86%] rounded-full border border-white/30"
-          style={{
-            width: size,
-            height: size,
-            marginLeft: -size / 2,
-            marginTop: -size / 2,
-            animationDuration: `${26 + index * 8}s`,
-            animationDirection: index % 2 === 0 ? 'normal' : 'reverse',
-          }}
+          key={`${item.src}-${item.className}-${index}`}
+          className={`absolute ${item.hideOnMobile ? 'hidden lg:block' : ''} ${item.className}`}
         >
-          <span className="absolute left-1/2 top-0 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_2px_rgba(255,255,255,0.85)]" />
+          <div className="rise-in h-full w-full" style={{ animationDelay: `${item.delay ?? index * 40}ms` }}>
+            <div
+              className="idle-float h-full w-full"
+              style={{ animationDuration: `${item.duration}s`, animationDelay: `${item.delay ?? 0}s` }}
+            >
+              <div
+                data-float="true"
+                data-depth={item.depth}
+                data-rot={item.rot ?? 0}
+                className="h-full w-full touch-none will-change-transform"
+                style={{ transform: `rotate(${item.rot ?? 0}deg)` }}
+              >
+                <Image
+                  src={item.src}
+                  alt=""
+                  width={item.size}
+                  height={item.size}
+                  unoptimized
+                  className="h-auto w-full"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       ))}
     </div>

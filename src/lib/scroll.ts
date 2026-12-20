@@ -1,7 +1,7 @@
 type SmoothScroller = {
   scrollTo: (
     target: number | string | HTMLElement,
-    options?: { offset?: number; duration?: number },
+    options?: { offset?: number; duration?: number; immediate?: boolean; force?: boolean },
   ) => void
   stop: () => void
   start: () => void
@@ -23,14 +23,15 @@ export function getLenis() {
 export function scrollToSelector(selector: string, offset = 0) {
   const target = document.querySelector(selector)
   if (!(target instanceof HTMLElement)) return
-  if (current) current.scrollTo(target, { offset, duration: 1.15 })
+  const resolved = selector === '#hero' || selector === '#top' ? 0 : offset || -72
+  if (current) current.scrollTo(target, { offset: resolved, duration: 1.05 })
   else {
-    const top = target.getBoundingClientRect().top + window.scrollY + offset
+    const top = target.getBoundingClientRect().top + window.scrollY + resolved
     window.scrollTo({ top, behavior: 'smooth' })
   }
 }
 
-export function scrollToY(top: number) {
-  if (current) current.scrollTo(top, { duration: 1.05 })
-  else window.scrollTo({ top, behavior: 'smooth' })
+export function scrollToY(top: number, immediate = false) {
+  if (current) current.scrollTo(top, { duration: immediate ? 0 : 1.05, immediate, force: true })
+  else window.scrollTo({ top, behavior: immediate ? 'auto' : 'smooth' })
 }

@@ -1,16 +1,15 @@
 # Pizza Mania
 
-Different slice, different mania. A static Next.js site: dark hero, orbiting pizza carousel, pinned six-pizza menu, cheese-pull experience, and a pizza that builds itself.
+Different Slice, Different Mania. A static Next.js site for wood-fired pies: an editorial pizza carousel, six-pizza menu, build-your-own pie, pinned story, cheese-pull experience, and a slide-over order tray.
 
 ## Stack
 
 - Next.js 14 App Router, React 18, TypeScript
 - Tailwind CSS
+- Bebas Neue, Fraunces, and Outfit
 - Lenis smooth scroll, synced to GSAP ScrollTrigger
-- GSAP ScrollTrigger for type slides, pizza parallax, and the cheese pull
-- Vanta.js Fog (with Three.js) in The Experience, paused offscreen
-- Framer Motion for the craving selector, story swaps, and the order drawer
-- React Bits-style components in `src/components/react-bits/`
+- Per-pizza tonal themes with 0.6s colour transitions
+- Framer Motion for carousel swaps and the order drawer
 
 ## Develop
 
@@ -28,4 +27,4 @@ npm run dev
 
 ## Assets
 
-Transparent cutouts, build stages, ingredients, and the cheese-pull film live in `public/assets/v2/`.
+Transparent studio cutouts, build stages, ingredients, and the cheese-pull film live in `public/assets/v2/`.

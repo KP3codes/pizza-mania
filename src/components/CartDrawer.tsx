@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { MagneticButton } from '@/components/react-bits/MagneticButton'
 import { useOrder } from '@/components/OrderProvider'
 import { formatPrice } from '@/lib/menu'
 import { EASE } from '@/lib/motion'
@@ -54,7 +53,7 @@ export function CartDrawer() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="order-title"
-            className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col bg-ink text-white shadow-[-24px_0_60px_rgba(0,0,0,0.35)]"
+            className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-md flex-col bg-[#140C0A] text-[#F5F0E8] shadow-[-24px_0_60px_rgba(0,0,0,0.35)]"
             initial={reduce ? false : { x: '100%' }}
             animate={{ x: 0 }}
             exit={reduce ? undefined : { x: '100%' }}
@@ -63,10 +62,8 @@ export function CartDrawer() {
           >
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/50">
-                  Your tray
-                </p>
-                <h2 id="order-title" className="font-display text-4xl leading-none">
+                <p className="eyebrow text-white/50">Your tray</p>
+                <h2 id="order-title" className="mt-2 font-serif text-4xl font-medium leading-none">
                   Order Now
                 </h2>
               </div>
@@ -82,25 +79,25 @@ export function CartDrawer() {
             {placed ? (
               <div className="flex flex-1 flex-col justify-between px-6 py-10">
                 <div>
-                  <p className="font-display text-5xl leading-[0.9]">The oven is lit.</p>
+                  <p className="font-serif text-5xl font-medium leading-[0.95]">The oven is lit.</p>
                   <p className="mt-4 max-w-xs text-white/70">
                     We will take it from here. Another slice is always one craving away.
                   </p>
                 </div>
-                <MagneticButton className="bg-mania text-white" onClick={closeCart}>
+                <button type="button" className="btn-accent rounded-full px-6 py-3 text-sm" onClick={closeCart}>
                   Keep browsing
-                </MagneticButton>
+                </button>
               </div>
             ) : (
               <>
                 <div className="flex-1 overflow-y-auto px-6 py-5" data-lenis-prevent>
                   {items.length === 0 ? (
                     <div className="flex h-full flex-col justify-center">
-                      <p className="font-display text-4xl leading-none">Your tray is empty.</p>
+                      <p className="font-serif text-4xl font-medium leading-none">Your tray is empty.</p>
                       <p className="mt-3 text-white/65">Pick a slice and it lands here.</p>
                       <button
                         type="button"
-                        className="mt-8 w-fit text-[12px] font-semibold uppercase tracking-[0.16em] text-butter"
+                        className="mt-8 w-fit text-[12px] font-semibold uppercase tracking-[0.16em] text-[color:var(--accent)]"
                         onClick={() => {
                           closeCart()
                           scrollToSelector('#menu')
@@ -123,10 +120,8 @@ export function CartDrawer() {
                           />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start justify-between gap-3">
-                              <p className="font-semibold leading-tight">{item.name}</p>
-                              <p className="font-display text-2xl leading-none">
-                                {formatPrice(item.price * item.qty)}
-                              </p>
+                              <p className="font-medium leading-tight">{item.name}</p>
+                              <p className="font-serif text-2xl leading-none">{formatPrice(item.price * item.qty)}</p>
                             </div>
                             <div className="mt-3 flex items-center gap-3">
                               <button
@@ -165,10 +160,11 @@ export function CartDrawer() {
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">
                       {count} {count === 1 ? 'pie' : 'pies'}
                     </p>
-                    <p className="font-display text-4xl leading-none">{formatPrice(subtotal)}</p>
+                    <p className="font-serif text-4xl leading-none">{formatPrice(subtotal)}</p>
                   </div>
-                  <MagneticButton
-                    className="w-full bg-mania text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  <button
+                    type="button"
+                    className="btn-accent w-full rounded-full px-6 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-40"
                     disabled={items.length === 0}
                     onClick={() => {
                       clear()
@@ -176,7 +172,7 @@ export function CartDrawer() {
                     }}
                   >
                     Place order
-                  </MagneticButton>
+                  </button>
                 </div>
               </>
             )}
