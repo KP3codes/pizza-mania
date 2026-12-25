@@ -6,7 +6,8 @@ import { BagIcon } from '@/components/OrderDrawer'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { findActiveOrder, orderMayStillBeLive } from '@/lib/order'
-import { navLinks } from '@/lib/menu'
+import { heroNavLinks, navLinks } from '@/lib/menu'
+import { heroPaletteFor } from '@/lib/theme'
 import { scrollToSelector } from '@/lib/scroll'
 import { cn } from '@/lib/cn'
 
@@ -21,7 +22,8 @@ function heroStillCoversTop(hero: HTMLElement) {
 
 export function Navbar() {
   const { count, openDrawer, history, hydrated } = useOrder()
-  const { theme } = useTheme()
+  const { theme, pizza } = useTheme()
+  const heroPalette = heroPaletteFor(pizza)
   const liveOrder = useLiveOrder(history, hydrated)
   const [tone, setTone] = useState<'light' | 'dark'>(theme.scheme)
   const [pastHero, setPastHero] = useState(false)
@@ -30,7 +32,8 @@ export function Navbar() {
   const [active, setActive] = useState('')
   const activeRef = useRef('')
   const headerRef = useRef<HTMLElement>(null)
-  const onDark = tone === 'dark'
+  const onHero = !pastHero
+  const onDark = onHero ? heroPalette.scheme === 'dark' : tone === 'dark'
 
   useEffect(() => {
     let io: IntersectionObserver | null = null
@@ -168,7 +171,7 @@ export function Navbar() {
     openDrawer()
   }
 
-  const revealed = pastHero || open || compact
+  const revealed = true
 
   useEffect(() => {
     const header = headerRef.current
@@ -183,16 +186,13 @@ export function Navbar() {
       aria-hidden={!revealed}
       className={cn(
         'site-header fixed inset-x-0 top-0 z-50 max-w-full transition-[transform,opacity,background-color,color] duration-500 ease-out',
-        revealed ? 'translate-y-0 opacity-100' : 'pointer-events-none invisible -translate-y-full opacity-0',
+        'translate-y-0 opacity-100',
         onDark ? 'text-cream' : 'text-[color:var(--ink)]',
       )}
-      style={
-        revealed
-          ? {
-              backgroundColor: onDark ? '#140C0A' : 'var(--bg-light)',
-            }
-          : undefined
-      }
+      style={{
+        backgroundColor: onHero ? 'transparent' : onDark ? '#140C0A' : 'var(--bg-light)',
+        color: onHero ? heroPalette.ink : undefined,
+      }}
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 lg:px-10 lg:py-3.5">
         <a
@@ -201,12 +201,12 @@ export function Navbar() {
             event.preventDefault()
             go('#hero')
           }}
-          className="shrink-0 whitespace-nowrap text-[11px] font-semibold tracking-[0.16em] sm:tracking-[0.22em]"
+          className="shrink-0 whitespace-nowrap font-display text-[1.35rem] leading-none tracking-[0.08em] sm:text-[1.55rem]"
         >
           PIZZA MANIA
         </a>
         <nav className="hidden flex-nowrap items-center gap-4 lg:flex xl:gap-6" aria-label="Primary">
-          {navLinks.map((link) => (
+          {(onHero ? heroNavLinks : navLinks).map((link) => (
             <a
               key={link.id}
               href={link.href}
@@ -214,7 +214,7 @@ export function Navbar() {
                 event.preventDefault()
                 go(link.href)
               }}
-              className="whitespace-nowrap text-[13px] font-medium tracking-wide transition-opacity hover:opacity-70"
+              className="whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-70"
               style={active === link.id ? { boxShadow: 'inset 0 -1.5px 0 var(--accent)' } : undefined}
               aria-current={active === link.id ? 'true' : undefined}
             >
@@ -224,13 +224,21 @@ export function Navbar() {
           <button
             type="button"
             onClick={openOrder}
-            className="btn-accent relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-medium"
+            className={cn(
+              'relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[12px] font-semibold uppercase tracking-[0.12em]',
+              onHero ? 'bg-white text-[#1A100E]' : 'btn-accent',
+            )}
             aria-label={count > 0 ? `Order now, ${count} items` : 'Order now'}
           >
             <BagIcon />
             Order Now
             {count > 0 ? (
-              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
+              <span
+                className={cn(
+                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold',
+                  onHero ? 'bg-[#1A100E] text-white' : 'bg-[color:var(--on-accent)] text-[color:var(--accent)]',
+                )}
+              >
                 {count}
               </span>
             ) : null}
@@ -241,7 +249,10 @@ export function Navbar() {
           <button
             type="button"
             onClick={openOrder}
-            className="btn-accent relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
+            className={cn(
+              'relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium',
+              onHero ? 'bg-white text-[#1A100E]' : 'btn-accent',
+            )}
             aria-label={count > 0 ? `Order, ${count} items` : 'Order'}
           >
             <BagIcon />

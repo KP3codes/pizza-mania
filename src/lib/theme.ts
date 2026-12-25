@@ -81,12 +81,89 @@ export const pizzaThemes: Record<string, PizzaTheme> = {
   },
 }
 
+export type HeroPalette = {
+  bg: string
+  bgDeep: string
+  ink: string
+  muted: string
+  word: string
+  arc: string
+  scheme: 'light' | 'dark'
+  wash?: string
+}
+
+export const heroPalettes: Record<string, HeroPalette> = {
+  margherita: {
+    bg: '#D7192A',
+    bgDeep: '#A80E20',
+    ink: '#FFFFFF',
+    muted: 'rgba(255,255,255,0.78)',
+    word: '#FFFFFF',
+    arc: 'rgba(255,255,255,0.82)',
+    scheme: 'dark',
+  },
+  inferno: {
+    bg: '#9B3414',
+    bgDeep: '#2A110E',
+    ink: '#F6E2C4',
+    muted: 'rgba(246,226,196,0.78)',
+    word: '#E8C48A',
+    arc: 'rgba(255,214,160,0.92)',
+    scheme: 'dark',
+    wash: 'radial-gradient(78% 68% at 50% 78%, #9B3414 0%, #6A2414 34%, #2A110E 100%)',
+  },
+  'four-cheese': {
+    bg: '#E9D18A',
+    bgDeep: '#C9A44C',
+    ink: '#3A2414',
+    muted: 'rgba(58,36,20,0.72)',
+    word: '#B8893A',
+    arc: 'rgba(90,58,24,0.55)',
+    scheme: 'light',
+  },
+  garden: {
+    bg: '#1C5E3E',
+    bgDeep: '#0F3A26',
+    ink: '#F4F0E4',
+    muted: 'rgba(244,240,228,0.78)',
+    word: '#F4F0E4',
+    arc: 'rgba(244,240,228,0.82)',
+    scheme: 'dark',
+  },
+  smoky: {
+    bg: '#2C1418',
+    bgDeep: '#14090B',
+    ink: '#F3E6C8',
+    muted: 'rgba(243,230,200,0.76)',
+    word: '#E8D3A0',
+    arc: 'rgba(232,211,160,0.8)',
+    scheme: 'dark',
+  },
+  luxurious: {
+    bg: '#241914',
+    bgDeep: '#120C09',
+    ink: '#F3E6D0',
+    muted: 'rgba(243,230,208,0.76)',
+    word: '#F0E2C4',
+    arc: 'rgba(240,226,196,0.8)',
+    scheme: 'dark',
+  },
+}
+
 export function themeFor(pizza: Pizza): PizzaTheme {
   return pizzaThemes[pizza.id] ?? pizzaThemes.margherita
 }
 
+export function heroPaletteFor(pizza: Pizza): HeroPalette {
+  return heroPalettes[pizza.id] ?? heroPalettes.margherita
+}
+
 export function heroWash(theme: PizzaTheme) {
   return `radial-gradient(120% 90% at 50% 42%, ${theme.bgLight} 0%, ${theme.bg} 48%, ${theme.bgDeep} 100%)`
+}
+
+export function reelWash(palette: HeroPalette) {
+  return palette.wash ?? `radial-gradient(96% 82% at 50% 62%, ${palette.bg} 0%, ${palette.bg} 28%, ${palette.bgDeep} 100%)`
 }
 
 export function applyTheme(theme: PizzaTheme, pizzaId: string) {
