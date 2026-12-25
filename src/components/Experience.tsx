@@ -2,21 +2,22 @@
 
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { SplitText } from '@/components/react-bits/SplitText'
 import { FloatingIngredients, usePauseOffscreen, type FloatItem } from '@/components/FloatingBits'
+import { useOrder } from '@/components/OrderProvider'
 import { cappedDpr } from '@/lib/motion'
 import type { VantaEffect } from 'vanta/dist/vanta.fog.min'
 
 const FLOATS: FloatItem[] = [
-  { src: '/assets/v2/ing-chili.webp', alt: '', className: 'left-[3%] top-[14%] w-12 md:w-16', depth: 10, size: 100, duration: 7 },
-  { src: '/assets/v2/ing-chili.webp', alt: '', className: 'right-[4%] bottom-[10%] w-12 md:w-16', depth: 16, size: 90, duration: 9, delay: 0.5 },
-  { src: '/assets/v2/ing-pepperoni.webp', alt: '', className: 'left-[4%] bottom-[8%] w-14 md:w-20', depth: 8, size: 120, duration: 8.4 },
+  { src: '/assets/v2/ing-chili.webp', alt: '', className: 'left-[4%] top-[16%] w-12 md:w-16', depth: 10, size: 100, duration: 7, rot: -18 },
+  { src: '/assets/v2/ing-chili.webp', alt: '', className: 'right-[5%] bottom-[12%] w-12 md:w-16', depth: 16, size: 90, duration: 7.4, rot: 14, delay: 0.4 },
+  { src: '/assets/v2/ing-pepperoni.webp', alt: '', className: 'left-[6%] bottom-[10%] w-14 md:w-20', depth: 8, size: 120, duration: 6.8, rot: 8 },
 ]
 
 export function Experience() {
   const sectionRef = usePauseOffscreen<HTMLElement>()
   const vantaRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const { openDrawer } = useOrder()
 
   useEffect(() => {
     const section = sectionRef.current
@@ -82,8 +83,8 @@ export function Experience() {
             gyroControls: false,
             highlightColor: 0x6a3024,
             midtoneColor: 0x3a2218,
-            lowlightColor: 0x1a100c,
-            baseColor: 0x2a1a14,
+            lowlightColor: 0x140c0a,
+            baseColor: 0x1a100c,
             blurFactor: 0.45,
             speed: 0.3,
             zoom: 0.55,
@@ -130,40 +131,28 @@ export function Experience() {
   }, [sectionRef])
 
   return (
-    <section ref={sectionRef} id="experience" className="relative min-h-[100svh] overflow-hidden bg-cocoa text-white">
-      <div ref={vantaRef} className="absolute inset-0 z-0" aria-hidden />
+    <section ref={sectionRef} id="experience" data-tone="dark" className="theme-night relative min-h-[100svh] overflow-hidden">
+      <div ref={vantaRef} className="absolute inset-0 z-0 opacity-70" aria-hidden />
       <FloatingIngredients items={FLOATS} />
-      <Image
-        src="/assets/v2/hero-margherita.webp"
-        alt=""
-        width={360}
-        height={360}
-        unoptimized
-        className="pointer-events-none absolute bottom-[4%] left-[-2%] z-[1] hidden w-32 -rotate-12 opacity-90 lg:block"
-      />
-      <Image
-        src="/assets/v2/hero-inferno.webp"
-        alt=""
-        width={280}
-        height={280}
-        unoptimized
-        className="pointer-events-none absolute right-[3%] top-[18%] z-[1] hidden w-24 rotate-6 opacity-90 xl:block"
-      />
-      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-page items-center gap-10 px-6 py-28 lg:grid-cols-2 lg:px-16">
+      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-page items-center gap-10 px-6 py-24 lg:grid-cols-2 lg:px-16">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.32em] text-white/70">The Experience</p>
-          <h2 className="mt-3 max-w-xl font-display text-[clamp(3.2rem,6vw,6.2rem)] leading-[0.84]">
-            <span className="sr-only">This is what cravings look like.</span>
-            <SplitText text="THIS IS WHAT CRAVINGS LOOK LIKE." splitType="words" />
-          </h2>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/75">
-            Keep scrolling and pull the first slice. Golden mozzarella stretches, thins and finally snaps.
+          <p className="eyebrow text-[#F5F0E8]/70">The Experience</p>
+          <h2 className="headline mt-4 max-w-xl text-[clamp(2.4rem,6vw,4.5rem)]">This is what cravings look like.</h2>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-[#F5F0E8]/75">
+            Keep scrolling and pull the first slice. Golden mozzarella stretches, thins, and finally snaps.
           </p>
+          <button
+            type="button"
+            className="btn-accent mt-8 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium"
+            onClick={() => openDrawer({ view: 'menu' })}
+          >
+            Order Now
+          </button>
         </div>
         <div className="relative mx-auto w-full max-w-[640px]">
           <video
             ref={videoRef}
-            className="aspect-[1280/726] w-full rounded-[1.5rem] object-cover"
+            className="aspect-[1280/726] w-full rounded-[30px] object-cover shadow-[0_24px_60px_rgba(0,0,0,0.38)]"
             muted
             loop
             playsInline
@@ -175,6 +164,14 @@ export function Experience() {
           </video>
         </div>
       </div>
+      <Image
+        src="/assets/v2/ing-chili.webp"
+        alt=""
+        width={80}
+        height={80}
+        unoptimized
+        className="pointer-events-none absolute right-[8%] top-[18%] z-[2] hidden w-12 opacity-80 lg:block"
+      />
     </section>
   )
 }

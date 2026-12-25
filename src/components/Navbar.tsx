@@ -1,22 +1,115 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { createPortal } from 'react-dom'
+import { BagIcon } from '@/components/OrderDrawer'
 import { useOrder } from '@/components/OrderProvider'
-import { navLinks } from '@/lib/menu'
-import { EASE } from '@/lib/motion'
+import { useTheme } from '@/components/ThemeProvider'
+import { findActiveOrder, orderMayStillBeLive } from '@/lib/order'
+import { heroNavLinks, navLinks } from '@/lib/menu'
 import { scrollToSelector } from '@/lib/scroll'
 import { cn } from '@/lib/cn'
 
+function heroStillCoversTop(hero: HTMLElement) {
+  const rect = hero.getBoundingClientRect()
+  if (rect.height < 80) return true
+  if (rect.top <= 12 && rect.bottom > window.innerHeight * 0.28) return true
+  const scrolled = window.scrollY > Math.min(hero.offsetHeight * 0.45, window.innerHeight * 0.45)
+  const cleared = rect.bottom <= Math.max(64, window.innerHeight * 0.2)
+  return !(scrolled && cleared)
+}
+
 export function Navbar() {
-  const { count, openCart } = useOrder()
+  const { count, openDrawer, history, hydrated } = useOrder()
+  const { theme } = useTheme()
+  const liveOrder = useLiveOrder(history, hydrated)
+  const [tone, setTone] = useState<'light' | 'dark'>(theme.scheme)
+  const [pastHero, setPastHero] = useState(false)
+  const [compact, setCompact] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
   const activeRef = useRef('')
+  const headerRef = useRef<HTMLElement>(null)
+  const onHero = !pastHero
+  const onDark = onHero ? theme.scheme === 'dark' : tone === 'dark'
+
+  useEffect(() => {
+    let io: IntersectionObserver | null = null
+    const bands = new Map<Element, IntersectionObserverEntry>()
+
+    const pick = () => {
+      let best: Element | null = null
+      let bestArea = Infinity
+      for (const [node, entry] of bands) {
+        if (!entry.isIntersecting) continue
+        const rect = entry.boundingClientRect
+        const area = Math.abs(rect.width * rect.height)
+        if (area < bestArea) {
+          bestArea = area
+          best = node
+        }
+      }
+      if (!best) return
+      const value = best.getAttribute('data-tone')
+      const next = value === 'dark' ? 'dark' : 'light'
+      setTone((prev) => (prev === next ? prev : next))
+    }
+
+    const observe = () => {
+      io?.disconnect()
+      bands.clear()
+      const bar = Math.round((document.querySelector('header')?.getBoundingClientRect().height ?? 64) + 4)
+      const bottomInset = Math.max(0, window.innerHeight - bar - 36)
+      io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) bands.set(entry.target, entry)
+          pick()
+        },
+        { rootMargin: `-${bar}px 0px -${bottomInset}px 0px`, threshold: 0 },
+      )
+      document.querySelectorAll('[data-tone]').forEach((node) => io?.observe(node))
+    }
+
+    observe()
+    window.addEventListener('resize', observe)
+    return () => {
+      io?.disconnect()
+      window.removeEventListener('resize', observe)
+    }
+  }, [theme.scheme])
+
+  useEffect(() => {
+    const hero = document.getElementById('hero')
+    if (!hero) return
+
+    const update = () => {
+      const stillOnHero = heroStillCoversTop(hero)
+      document.documentElement.dataset.heroTop = stillOnHero ? '1' : '0'
+      setPastHero((prev) => {
+        const next = !stillOnHero
+        return prev === next ? prev : next
+      })
+    }
+
+    const io = new IntersectionObserver(update, {
+      threshold: [0, 0.04, 0.1, 0.18, 0.35, 0.55, 0.75, 1],
+    })
+    io.observe(hero)
+    document.documentElement.dataset.heroTop = '1'
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      io.disconnect()
+      delete document.documentElement.dataset.heroTop
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [])
 
   useEffect(() => {
     const onScroll = () => {
-      const marker = window.scrollY + Math.min(window.innerHeight * 0.4, 320)
+      const marker = window.scrollY + Math.min(window.innerHeight * 0.35, 280)
       let next = ''
       let best = -1
       for (const link of navLinks) {
@@ -38,26 +131,80 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)')
+    const update = () => setCompact(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!pastHero && !compact) setOpen(false)
+  }, [pastHero, compact])
+
+  useEffect(() => {
+    if (!open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.dispatchEvent(new CustomEvent('pm-lenis', { detail: 'stop' }))
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.dispatchEvent(new CustomEvent('pm-lenis', { detail: 'start' }))
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   const go = (href: string) => {
     setOpen(false)
     scrollToSelector(href)
   }
 
+  const openOrder = () => {
+    setOpen(false)
+    openDrawer()
+  }
+
+  const revealed = true
+
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header) return
+    if (revealed || compact) header.removeAttribute('inert')
+    else header.setAttribute('inert', '')
+  }, [revealed, compact])
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-3 z-50 flex justify-center px-3 md:top-5">
-      <div className="pointer-events-auto flex w-full max-w-[920px] items-center gap-2 rounded-full bg-[#140e0c]/90 px-3 py-2 text-white shadow-[0_10px_40px_rgba(0,0,0,0.35)] md:gap-4 md:px-4">
+    <header
+      ref={headerRef}
+      aria-hidden={!revealed}
+      className={cn(
+        'site-header fixed inset-x-0 top-0 z-50 max-w-full transition-[transform,opacity,background-color,color] duration-500 ease-out',
+        'translate-y-0 opacity-100',
+        onDark ? 'text-cream' : 'text-[color:var(--ink)]',
+      )}
+      style={{
+        backgroundColor: onHero ? 'transparent' : onDark ? '#140C0A' : 'var(--bg-light)',
+        color: onHero ? theme.ink : undefined,
+      }}
+    >
+      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 lg:px-10 lg:py-3.5">
         <a
-          href="#top"
+          href="#hero"
           onClick={(event) => {
             event.preventDefault()
-            go('#top')
+            go('#hero')
           }}
-          className="shrink-0 font-display text-[1.35rem] leading-none tracking-[0.04em] md:text-2xl"
+          className="shrink-0 whitespace-nowrap font-display text-[1.35rem] leading-none tracking-[0.08em] sm:text-[1.55rem]"
         >
           PIZZA MANIA
         </a>
-        <nav className="hidden flex-1 items-center justify-center gap-5 lg:flex" aria-label="Primary">
-          {navLinks.map((link) => (
+        <nav className="hidden flex-nowrap items-center gap-4 lg:flex xl:gap-6" aria-label="Primary">
+          {(onHero ? heroNavLinks : navLinks).map((link) => (
             <a
               key={link.id}
               href={link.href}
@@ -65,71 +212,123 @@ export function Navbar() {
                 event.preventDefault()
                 go(link.href)
               }}
-              className={cn(
-                'text-[13px] font-medium tracking-wide',
-                active === link.id ? 'text-white' : 'text-white/55 hover:text-white',
-              )}
+              className="whitespace-nowrap text-[12px] font-semibold uppercase tracking-[0.14em] transition-opacity hover:opacity-70"
+              style={active === link.id ? { boxShadow: 'inset 0 -1.5px 0 var(--accent)' } : undefined}
               aria-current={active === link.id ? 'true' : undefined}
             >
               {link.label}
             </a>
           ))}
-        </nav>
-        <div className="ml-auto flex items-center gap-2">
           <button
             type="button"
-            className="grid h-9 w-9 place-items-center rounded-full border border-white/15 lg:hidden"
-            aria-expanded={open}
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            onClick={() => setOpen((value) => !value)}
-          >
-            <span className="flex w-4 flex-col gap-1">
-              <span className="h-px bg-white" />
-              <span className="h-px bg-white" />
-              <span className="h-px w-3/4 bg-white" />
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={openCart}
-            className="relative rounded-full bg-mania px-3 py-2 text-[12px] font-semibold text-white md:px-4"
+            onClick={openOrder}
+            className={cn(
+              'relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[12px] font-semibold uppercase tracking-[0.12em]',
+              onHero ? 'bg-white text-[#1A100E]' : 'btn-accent',
+            )}
             aria-label={count > 0 ? `Order now, ${count} items` : 'Order now'}
           >
-            Order now
+            <BagIcon />
+            Order Now
             {count > 0 ? (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[10px] font-bold text-mania">
+              <span
+                className={cn(
+                  'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold',
+                  onHero ? 'bg-[#1A100E] text-white' : 'bg-[color:var(--on-accent)] text-[color:var(--accent)]',
+                )}
+              >
                 {count}
               </span>
             ) : null}
+            {liveOrder ? <span className="order-live-dot absolute -right-0.5 -top-0.5" aria-hidden /> : null}
+          </button>
+        </nav>
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={openOrder}
+            className={cn(
+              'relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium',
+              onHero ? 'bg-white text-[#1A100E]' : 'btn-accent',
+            )}
+            aria-label={count > 0 ? `Order, ${count} items` : 'Order'}
+          >
+            <BagIcon />
+            Order
+            {count > 0 ? (
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
+                {count}
+              </span>
+            ) : null}
+            {liveOrder ? <span className="order-live-dot absolute -right-0.5 -top-0.5" aria-hidden /> : null}
+          </button>
+          <button
+            type="button"
+            className={cn(
+              'inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 text-[12px] font-semibold uppercase tracking-[0.14em]',
+              onDark ? 'border-cream/35' : 'border-current/25',
+            )}
+            aria-expanded={open}
+            aria-controls={open ? 'site-menu' : undefined}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? 'Close' : 'Menu'}
           </button>
         </div>
       </div>
-      <AnimatePresence>
-        {open ? (
-          <motion.nav
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: EASE }}
-            className="pointer-events-auto absolute left-3 right-3 top-[4.25rem] rounded-3xl bg-[#140e0c] px-5 py-3 lg:hidden"
-            aria-label="Mobile"
-          >
-            {navLinks.map((link) => (
-              <a
-                key={link.id}
-                href={link.href}
-                className="block py-2.5 font-display text-3xl tracking-wide"
-                onClick={(event) => {
-                  event.preventDefault()
-                  go(link.href)
-                }}
+      {open && typeof document !== 'undefined'
+        ? createPortal(
+            <nav
+              id="site-menu"
+              aria-label="Mobile"
+              className={cn(
+                'fixed inset-x-0 bottom-0 top-[4.25rem] z-[60] flex flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 lg:hidden',
+                onDark ? 'text-cream' : 'text-[color:var(--ink)]',
+              )}
+              style={{ backgroundColor: onDark ? '#140C0A' : '#F5F0E8' }}
+            >
+              <div className="grid gap-2">
+                {navLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    className="flex min-h-14 items-center font-serif text-[2rem] leading-none"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      go(link.href)
+                    }}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn-accent mt-auto inline-flex min-h-14 items-center justify-center rounded-full px-6 text-base font-medium"
+                onClick={openOrder}
               >
-                {link.label}
-              </a>
-            ))}
-          </motion.nav>
-        ) : null}
-      </AnimatePresence>
+                Order Now
+                {count > 0 ? ` · ${count}` : ''}
+              </button>
+            </nav>,
+            document.body,
+          )
+        : null}
     </header>
   )
+}
+
+function useLiveOrder(history: ReturnType<typeof useOrder>['history'], hydrated: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!hydrated || !orderMayStillBeLive(history)) return
+    const id = window.setInterval(() => {
+      const next = Date.now()
+      setNow(next)
+      if (!orderMayStillBeLive(history, next)) window.clearInterval(id)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [history, hydrated])
+  if (!hydrated) return false
+  return Boolean(findActiveOrder(history, now))
 }

@@ -1,73 +1,501 @@
 'use client'
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import type { OrderLine } from '@/lib/menu'
+import {
+  cartCount,
+  cartSubtotal,
+  cartTax,
+  cartTotal,
+  defaultOptions,
+  HISTORY_STORAGE_KEY,
+  newLineId,
+  newOrderNumber,
+  optionsMatch,
+  ORDER_STORAGE_KEY,
+  parseStoredCart,
+  parseStoredHistory,
+  readyLabelFor,
+  rememberOrder,
+  type CartItem,
+  type CheckoutDetails,
+  type OrderView,
+  type PizzaOptions,
+  type PlacedOrder,
+} from '@/lib/order'
+import { pairingById, pizzaById, type Pairing, type Pizza } from '@/lib/menu'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 
-export type CartItem = OrderLine & { qty: number }
+type OpenOpts = {
+  view?: OrderView
+  pizzaId?: string
+  notice?: string
+}
+
+type CustomPizzaInput = {
+  name: string
+  price: number
+  image: string
+  summary: string
+  size?: PizzaOptions['size']
+}
 
 type OrderContextValue = {
   items: CartItem[]
+  hydrated: boolean
   count: number
   subtotal: number
+  tax: number
+  total: number
   isOpen: boolean
+  open: boolean
+  view: OrderView
+  customizePizzaId: string | null
+  notice: string | null
+  placed: PlacedOrder | null
+  history: PlacedOrder[]
+  editingItemId: string | null
   openCart: () => void
   closeCart: () => void
-  addItem: (item: OrderLine) => void
+  openDrawer: (opts?: OpenOpts) => void
+  closeDrawer: () => void
+  setView: (view: OrderView) => void
+  openCustomize: (pizzaId: string) => void
+  openEditItem: (id: string) => void
+  addPizza: (pizza: Pizza, options?: Partial<PizzaOptions>, quantity?: number) => string
+  addPairing: (pairing: Pairing, quantity?: number) => string
+  addCustom: (input: CustomPizzaInput, quantity?: number) => string
+  addItem: (item: { id: string; name: string; price: number; image: string }) => void
+  updateItem: (id: string, patch: { options: PizzaOptions; quantity: number; name?: string; basePrice?: number; summary?: string }) => void
   setQty: (id: string, qty: number) => void
+  setQuantity: (id: string, quantity: number) => void
   remove: (id: string) => void
+  removeItem: (id: string) => void
   clear: () => void
+  placeOrder: (details: CheckoutDetails) => PlacedOrder
+  startNewOrder: () => void
+  openTicket: (number: string) => void
+  reorder: (number: string) => void
 }
 
 const OrderContext = createContext<OrderContextValue | null>(null)
 
-export function OrderProvider({ children }: { children: React.ReactNode }) {
+export function OrderProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
-  const [isOpen, setOpen] = useState(false)
+  const [hydrated, setHydrated] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [view, setViewState] = useState<OrderView>('menu')
+  const [customizePizzaId, setCustomizePizzaId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null)
+  const [history, setHistory] = useState<PlacedOrder[]>([])
+  const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const noticeTimer = useRef<number>(0)
+  const itemsRef = useRef(items)
+  const historyRef = useRef(history)
+  itemsRef.current = items
+  historyRef.current = history
 
-  const addItem = useCallback((item: OrderLine) => {
+  useEffect(() => {
+    try {
+      setItems(parseStoredCart(window.localStorage.getItem(ORDER_STORAGE_KEY)))
+    } catch {
+      setItems([])
+    }
+    try {
+      setHistory(parseStoredHistory(window.localStorage.getItem(HISTORY_STORAGE_KEY)))
+    } catch {
+      setHistory([])
+    }
+    setHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hydrated) return
+    try {
+      window.localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(items))
+    } catch {
+      /* private mode or quota */
+    }
+  }, [items, hydrated])
+
+  useEffect(() => {
+    if (!hydrated) return
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history))
+    } catch {
+      /* private mode or quota */
+    }
+  }, [history, hydrated])
+
+  const flashNotice = useCallback((message: string) => {
+    setNotice(message)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2200)
+  }, [])
+
+  const addLine = useCallback((draft: Omit<CartItem, 'id' | 'quantity'>, quantity = 1) => {
+    const qty = Math.max(1, Math.min(20, quantity))
+    let lineId = newLineId()
     setItems((prev) => {
-      const found = prev.find((entry) => entry.id === item.id)
-      if (!found) return [...prev, { ...item, qty: 1 }]
-      return prev.map((entry) => (entry.id === item.id ? { ...entry, qty: entry.qty + 1 } : entry))
+      const match = prev.find(
+        (item) =>
+          item.pizzaId === draft.pizzaId &&
+          item.custom === draft.custom &&
+          item.pairing === draft.pairing &&
+          optionsMatch(item.options, draft.options) &&
+          (item.summary ?? '') === (draft.summary ?? ''),
+      )
+      if (match) {
+        lineId = match.id
+        return prev.map((item) => (item.id === match.id ? { ...item, quantity: Math.min(20, item.quantity + qty) } : item))
+      }
+      return [...prev, { ...draft, id: lineId, quantity: qty }]
+    })
+    return lineId
+  }, [])
+
+  const addPizza = useCallback(
+    (pizza: Pizza, options?: Partial<PizzaOptions>, quantity = 1) => {
+      const next = { ...defaultOptions(), ...options, extras: options?.extras ?? [] }
+      const lineId = addLine(
+        {
+          pizzaId: pizza.id,
+          name: pizza.name,
+          image: pizza.image,
+          custom: false,
+          pairing: false,
+          basePrice: pizza.price,
+          options: next,
+        },
+        quantity,
+      )
+      flashNotice(`Added ${pizza.name}`)
+      return lineId
+    },
+    [addLine, flashNotice],
+  )
+
+  const addPairing = useCallback(
+    (pairing: Pairing, quantity = 1) => {
+      const lineId = addLine(
+        {
+          pizzaId: pairing.id,
+          name: pairing.name,
+          image: pairing.image,
+          custom: false,
+          pairing: true,
+          basePrice: pairing.price,
+          options: defaultOptions(),
+        },
+        quantity,
+      )
+      flashNotice(`Added ${pairing.name}`)
+      return lineId
+    },
+    [addLine, flashNotice],
+  )
+
+  const addCustom = useCallback(
+    (input: CustomPizzaInput, quantity = 1) => {
+      const options = { ...defaultOptions(), size: input.size ?? 'classic' }
+      const lineId = addLine(
+        {
+          pizzaId: 'custom',
+          name: input.name,
+          image: input.image,
+          custom: true,
+          pairing: false,
+          basePrice: input.price,
+          options,
+          summary: input.summary,
+        },
+        quantity,
+      )
+      flashNotice(`Added ${input.name}`)
+      return lineId
+    },
+    [addLine, flashNotice],
+  )
+
+  const addItem = useCallback(
+    (item: { id: string; name: string; price: number; image: string }) => {
+      const pizza = pizzaById(item.id)
+      if (pizza.id === item.id) {
+        addPizza(pizza)
+        return
+      }
+      const pairing = pairingById(item.id)
+      if (pairing) {
+        addPairing(pairing)
+        return
+      }
+      addCustom({ name: item.name, price: item.price, image: item.image, summary: item.name })
+    },
+    [addCustom, addPairing, addPizza],
+  )
+
+  const updateItem = useCallback(
+    (id: string, patch: { options: PizzaOptions; quantity: number; name?: string; basePrice?: number; summary?: string }) => {
+      setItems((prev) => {
+        const current = prev.find((item) => item.id === id)
+        if (!current) return prev
+        const quantity = Math.max(1, Math.min(20, Math.round(patch.quantity)))
+        const next: CartItem = {
+          ...current,
+          name: patch.name ?? current.name,
+          basePrice: patch.basePrice ?? current.basePrice,
+          options: { ...patch.options, extras: [...patch.options.extras] },
+          quantity,
+          summary: patch.summary ?? current.summary,
+        }
+        const match = prev.find(
+          (item) =>
+            item.id !== id &&
+            item.pizzaId === next.pizzaId &&
+            item.custom === next.custom &&
+            item.pairing === next.pairing &&
+            optionsMatch(item.options, next.options) &&
+            (item.summary ?? '') === (next.summary ?? ''),
+        )
+        if (match) {
+          return prev
+            .filter((item) => item.id !== id)
+            .map((item) => (item.id === match.id ? { ...item, quantity: Math.min(20, item.quantity + next.quantity) } : item))
+        }
+        return prev.map((item) => (item.id === id ? next : item))
+      })
+    },
+    [],
+  )
+
+  const setView = useCallback((next: OrderView) => {
+    if (next !== 'customize') {
+      setCustomizePizzaId(null)
+      setEditingItemId(null)
+    }
+    setViewState(next)
+  }, [])
+
+  const openCustomize = useCallback((pizzaId: string) => {
+    setEditingItemId(null)
+    setCustomizePizzaId(pizzaId)
+    setViewState('customize')
+    setOpen(true)
+  }, [])
+
+  const openEditItem = useCallback((id: string) => {
+    const item = itemsRef.current.find((entry) => entry.id === id)
+    if (!item) return
+    setEditingItemId(id)
+    setCustomizePizzaId(item.custom ? 'custom' : item.pizzaId)
+    setViewState('customize')
+    setOpen(true)
+  }, [])
+
+  const openDrawer = useCallback(
+    (opts?: OpenOpts) => {
+      if (opts?.notice) flashNotice(opts.notice)
+      setOpen(true)
+      if (opts?.pizzaId && (opts.view === 'customize' || !opts.view)) {
+        setEditingItemId(null)
+        setCustomizePizzaId(opts.pizzaId)
+        setViewState('customize')
+        return
+      }
+      if (opts?.view) {
+        if (opts.view !== 'customize') {
+          setCustomizePizzaId(null)
+          setEditingItemId(null)
+        }
+        setViewState(opts.view)
+        return
+      }
+      setCustomizePizzaId(null)
+      setEditingItemId(null)
+      if (placed && items.length === 0) setViewState('confirm')
+      else setViewState(items.length ? 'bag' : 'menu')
+    },
+    [placed, items.length, flashNotice],
+  )
+
+  const closeDrawer = useCallback(() => {
+    setOpen(false)
+    setCustomizePizzaId(null)
+    setEditingItemId(null)
+    setNotice(null)
+  }, [])
+
+  const setQuantity = useCallback((id: string, quantity: number) => {
+    setItems((prev) => {
+      if (quantity <= 0) return prev.filter((item) => item.id !== id)
+      return prev.map((item) => (item.id === id ? { ...item, quantity: Math.min(20, quantity) } : item))
     })
   }, [])
 
-  const setQty = useCallback((id: string, qty: number) => {
-    setItems((prev) =>
-      prev.flatMap((entry) => {
-        if (entry.id !== id) return [entry]
-        if (qty <= 0) return []
-        return [{ ...entry, qty }]
-      }),
-    )
-  }, [])
-
-  const remove = useCallback((id: string) => {
-    setItems((prev) => prev.filter((entry) => entry.id !== id))
+  const removeItem = useCallback((id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id))
   }, [])
 
   const clear = useCallback(() => setItems([]), [])
-  const openCart = useCallback(() => setOpen(true), [])
-  const closeCart = useCallback(() => setOpen(false), [])
 
-  const count = items.reduce((total, item) => total + item.qty, 0)
-  const subtotal = items.reduce((total, item) => total + item.qty * item.price, 0)
-
-  const value = useMemo(
-    () => ({
-      items,
-      count,
-      subtotal,
-      isOpen,
-      openCart,
-      closeCart,
-      addItem,
-      setQty,
-      remove,
-      clear,
-    }),
-    [items, count, subtotal, isOpen, openCart, closeCart, addItem, setQty, remove, clear],
+  const placeOrder = useCallback(
+    (details: CheckoutDetails) => {
+      const subtotal = cartSubtotal(items)
+      const tax = cartTax(subtotal)
+      const order: PlacedOrder = {
+        number: newOrderNumber(),
+        placedAt: Date.now(),
+        readyLabel: readyLabelFor(details),
+        details,
+        items: items.map((item) => ({ ...item, options: { ...item.options, extras: [...item.options.extras] } })),
+        subtotal,
+        tax,
+        total: cartTotal(subtotal, tax),
+      }
+      setPlaced(order)
+      setHistory((prev) => rememberOrder(prev, order))
+      setItems([])
+      setViewState('confirm')
+      setOpen(true)
+      return order
+    },
+    [items],
   )
+
+  const openTicket = useCallback((number: string) => {
+    const order = historyRef.current.find((entry) => entry.number === number)
+    if (!order) return
+    setPlaced(order)
+    setCustomizePizzaId(null)
+    setEditingItemId(null)
+    setViewState('confirm')
+    setOpen(true)
+  }, [])
+
+  const reorder = useCallback(
+    (number: string) => {
+      const order = historyRef.current.find((entry) => entry.number === number)
+      if (!order) return
+      for (const item of order.items) {
+        addLine(
+          {
+            pizzaId: item.pizzaId,
+            name: item.name,
+            image: item.image,
+            custom: item.custom,
+            pairing: item.pairing,
+            basePrice: item.basePrice,
+            options: { ...item.options, extras: [...item.options.extras] },
+            summary: item.summary,
+          },
+          item.quantity,
+        )
+      }
+      flashNotice(`Reordered from ${order.number}`)
+      setCustomizePizzaId(null)
+      setEditingItemId(null)
+      setViewState('bag')
+      setOpen(true)
+    },
+    [addLine, flashNotice],
+  )
+
+  const startNewOrder = useCallback(() => {
+    setPlaced(null)
+    setItems([])
+    setViewState('menu')
+    setCustomizePizzaId(null)
+    setEditingItemId(null)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    if (view === 'confirm') return
+    if (view === 'bag' && items.length === 0) setViewState('menu')
+    if (view === 'checkout' && items.length === 0) setViewState('menu')
+    if (view === 'customize' && !customizePizzaId) setViewState('menu')
+  }, [open, view, items.length, customizePizzaId])
+
+  useEffect(() => {
+    return () => window.clearTimeout(noticeTimer.current)
+  }, [])
+
+  const value = useMemo<OrderContextValue>(() => {
+    const subtotal = cartSubtotal(items)
+    const tax = cartTax(subtotal)
+    return {
+      items,
+      hydrated,
+      count: cartCount(items),
+      subtotal,
+      tax,
+      total: cartTotal(subtotal, tax),
+      isOpen: open,
+      open,
+      view,
+      customizePizzaId,
+      notice,
+      placed,
+      history,
+      editingItemId,
+      openCart: () => openDrawer(),
+      closeCart: closeDrawer,
+      openDrawer,
+      closeDrawer,
+      setView,
+      openCustomize,
+      openEditItem,
+      addPizza,
+      addPairing,
+      addCustom,
+      addItem,
+      updateItem,
+      setQty: setQuantity,
+      setQuantity,
+      remove: removeItem,
+      removeItem,
+      clear,
+      placeOrder,
+      startNewOrder,
+      openTicket,
+      reorder,
+    }
+  }, [
+    items,
+    hydrated,
+    open,
+    view,
+    customizePizzaId,
+    notice,
+    placed,
+    history,
+    editingItemId,
+    openDrawer,
+    closeDrawer,
+    setView,
+    openCustomize,
+    openEditItem,
+    addPizza,
+    addPairing,
+    addCustom,
+    addItem,
+    updateItem,
+    setQuantity,
+    removeItem,
+    clear,
+    placeOrder,
+    startNewOrder,
+    openTicket,
+    reorder,
+  ])
 
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>
 }
