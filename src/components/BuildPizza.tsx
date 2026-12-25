@@ -2,9 +2,10 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import Image from 'next/image'
-import { AddButton } from '@/components/AddButton'
+import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { formatPrice, ingredientSrc } from '@/lib/menu'
+import { SIZES, type SizeId } from '@/lib/order'
 import { cn } from '@/lib/cn'
 
 const DOUGHS = [
@@ -53,6 +54,8 @@ const DEFAULTS = {
 
 export function BuildPizza() {
   const { theme } = useTheme()
+  const { addCustom, openDrawer } = useOrder()
+  const [size, setSize] = useState<SizeId>('classic')
   const [dough, setDough] = useState<Dough>(DEFAULTS.dough)
   const [sauce, setSauce] = useState<Sauce>(DEFAULTS.sauce)
   const [cheese, setCheese] = useState<Cheese>(DEFAULTS.cheese)
@@ -82,6 +85,8 @@ export function BuildPizza() {
     const finishPrice = FINISHES.find((item) => item.id === finish)?.price ?? 0
     return 14 + doughPrice + saucePrice + cheesePrice + toppingPrice + finishPrice
   }, [cheese, dough, finish, sauceMeta.price, toppings])
+
+  const displayPrice = price + (SIZES.find((item) => item.id === size)?.delta ?? 0)
 
   const summary = useMemo(() => describe(dough, sauce, cheese, toppings, finish), [cheese, dough, finish, sauce, toppings])
 
@@ -126,6 +131,13 @@ export function BuildPizza() {
           </div>
         </div>
         <div className="min-w-0">
+          <Field label="Size">
+            {SIZES.map((item) => (
+              <Choice key={item.id} pressed={size === item.id} onClick={() => setSize(item.id)}>
+                {item.label} {item.hint}
+              </Choice>
+            ))}
+          </Field>
           <Field label="Dough">
             {DOUGHS.map((item) => (
               <Choice key={item.id} pressed={dough === item.id} onClick={() => setDough(item.id)}>
@@ -169,23 +181,30 @@ export function BuildPizza() {
             <p className="mt-3 font-serif text-2xl font-normal leading-snug">{summary.title}</p>
             <p className="mt-2 text-sm leading-relaxed opacity-75">{summary.body}</p>
             <div className="mt-5 flex flex-wrap items-center gap-4">
-              <p className="font-serif text-3xl">{formatPrice(price)}</p>
-              <AddButton
-                label="Add to order"
-                className="btn-accent"
-                item={{
-                  id: `custom-${dough}-${sauce}-${cheese}-${toppings.join('.')}-${finish}`,
-                  name: summary.title,
-                  price,
-                  image: preview,
+              <p className="font-serif text-3xl">{formatPrice(displayPrice)}</p>
+              <button
+                type="button"
+                className="btn-accent inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium"
+                onClick={() => {
+                  addCustom({
+                    name: 'Custom pizza',
+                    price,
+                    image: preview,
+                    summary: `${summary.title} ${summary.body}`,
+                    size,
+                  })
+                  openDrawer({ view: 'bag' })
                 }}
-              />
+              >
+                Add custom pizza to order · {formatPrice(displayPrice)}
+              </button>
             </div>
           </div>
           <button
             type="button"
             className="mt-4 text-sm underline decoration-current/30 underline-offset-4"
             onClick={() => {
+              setSize('classic')
               setDough(DEFAULTS.dough)
               setSauce(DEFAULTS.sauce)
               setCheese(DEFAULTS.cheese)

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
+import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { navLinks, pizzas } from '@/lib/menu'
 import { gsap } from '@/lib/gsap'
@@ -9,6 +10,7 @@ import { scrollToSelector } from '@/lib/scroll'
 
 export function Finale() {
   const { index, setIndex } = useTheme()
+  const { openDrawer } = useOrder()
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -47,6 +49,13 @@ export function Finale() {
         <h2 className="headline mt-4 text-[clamp(2.4rem,8vw,4.5rem)] md:text-[72px]">
           Different Slice, Different Mania.
         </h2>
+        <button
+          type="button"
+          className="btn-accent mt-8 inline-flex min-h-12 items-center rounded-full px-6 py-3 text-sm font-medium"
+          onClick={() => openDrawer({ view: 'menu' })}
+        >
+          Order Now
+        </button>
         <ul className="mt-12 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-6">
           {pizzas.map((pizza, pizzaIndex) => (
             <li key={pizza.id} data-finale-pie>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { BuildPizza } from '@/components/BuildPizza'
-import { CartDrawer } from '@/components/CartDrawer'
+import { OrderDrawer } from '@/components/OrderDrawer'
 import { Experience } from '@/components/Experience'
 import { Finale } from '@/components/Finale'
 import { Hero } from '@/components/Hero'
@@ -78,7 +78,7 @@ function ExperienceRoot() {
         <Finale />
       </main>
       <ScrollSlider />
-      <CartDrawer />
+      <OrderDrawer />
       {phase !== 'site' ? <Intro active={phase === 'intro'} onDone={() => setPhase('site')} /> : null}
     </SmoothScroll>
   )

@@ -1,28 +1,52 @@
-export type OrderLine = {
-  id: string
-  name: string
-  price: number
-  image: string
+export type Collection = 'classic' | 'bold'
+
+export type FloatSpec = {
+  key: string
+  x: string
+  y: string
+  size: number
+  rot: number
+  depth: number
+  hideOnMobile?: boolean
 }
 
-export type Pizza = OrderLine & {
+export type Pizza = {
+  id: string
   index: string
+  name: string
+  lines: [string, string]
   kicker: string
+  collection: Collection
   giant: string
   tagline: string
   description: string
   note: string
   tags: string[]
+  price: number
+  image: string
   alt: string
-  floats: string[]
+  fill: string
+  floats: FloatSpec[]
 }
+
+const float = (
+  key: string,
+  x: string,
+  y: string,
+  size: number,
+  rot: number,
+  depth: number,
+  hideOnMobile?: boolean,
+): FloatSpec => ({ key, x, y, size, rot, depth, hideOnMobile })
 
 export const pizzas: Pizza[] = [
   {
     id: 'margherita',
     index: '01',
     name: 'Classic Margherita',
+    lines: ['Classic', 'Margherita'],
     kicker: 'Classic collection',
+    collection: 'classic',
     giant: 'MARGHERITA',
     tagline: 'The slice the mania started with.',
     description: 'San Marzano tomato, fresh mozzarella, and basil on a blistered crust.',
@@ -31,13 +55,24 @@ export const pizzas: Pizza[] = [
     price: 16,
     image: '/assets/v2/hero-margherita.webp',
     alt: 'Classic Margherita pizza',
-    floats: ['basil-1', 'tomato', 'basil-2', 'tomato-slice', 'garlic'],
+    fill: '#F0C9C0',
+    floats: [
+      float('basil-1', '3.5%', '9%', 94, -28, 18),
+      float('tomato', '15%', '18%', 58, 18, 32),
+      float('basil-2', '5%', '29%', 68, 12, 22, true),
+      float('tomato-slice', '78%', '6%', 72, 22, 16),
+      float('garlic', '88%', '80%', 58, -12, 26, true),
+      float('basil-1', '74%', '83%', 64, 10, 14, true),
+      float('tomato', '20%', '7%', 48, -16, 20, true),
+    ],
   },
   {
     id: 'four-cheese',
     index: '02',
     name: 'Four Cheese Fantasy',
+    lines: ['Four Cheese', 'Fantasy'],
     kicker: 'Cheese collection',
+    collection: 'classic',
     giant: 'CHEESE',
     tagline: 'Four cheeses. One golden pull.',
     description: 'Mozzarella, gorgonzola, parmesan, and provolone baked on a crisp crust.',
@@ -46,13 +81,24 @@ export const pizzas: Pizza[] = [
     price: 19,
     image: '/assets/v2/hero-four-cheese.webp',
     alt: 'Four cheese pizza',
-    floats: ['garlic', 'basil-2', 'olive', 'mushroom'],
+    fill: '#F3E2B0',
+    floats: [
+      float('garlic', '3.5%', '9%', 90, -18, 18),
+      float('basil-2', '15%', '18%', 56, 16, 30),
+      float('olive', '5%', '29%', 66, -8, 22, true),
+      float('mushroom', '78%', '6%', 74, 20, 16),
+      float('garlic', '88%', '80%', 56, 14, 26, true),
+      float('olive', '74%', '83%', 62, -10, 14, true),
+      float('mushroom', '20%', '7%', 48, 12, 20, true),
+    ],
   },
   {
     id: 'garden',
     index: '03',
     name: 'Garden Pesto',
+    lines: ['Garden', 'Pesto'],
     kicker: 'Garden collection',
+    collection: 'classic',
     giant: 'PESTO',
     tagline: 'Green never tasted this good.',
     description: 'Basil pesto, charred zucchini, cherry tomatoes, and red onions.',
@@ -61,13 +107,24 @@ export const pizzas: Pizza[] = [
     price: 17,
     image: '/assets/v2/hero-garden-pesto.webp',
     alt: 'Garden pesto pizza',
-    floats: ['basil-1', 'basil-2', 'tomato', 'olive', 'garlic'],
+    fill: '#D5DCC0',
+    floats: [
+      float('basil-1', '3.5%', '9%', 94, -26, 18),
+      float('basil-2', '15%', '18%', 56, 18, 32),
+      float('tomato', '5%', '29%', 66, 8, 22, true),
+      float('olive', '78%', '6%', 70, 22, 16),
+      float('garlic', '88%', '80%', 58, -14, 26, true),
+      float('basil-2', '74%', '83%', 64, 12, 14, true),
+      float('tomato-slice', '20%', '7%', 50, -18, 20, true),
+    ],
   },
   {
     id: 'inferno',
     index: '04',
     name: 'Pepperoni Inferno',
+    lines: ['Pepperoni', 'Inferno'],
     kicker: 'Inferno collection',
+    collection: 'bold',
     giant: 'INFERNO',
     tagline: 'A slow burn through the cheese.',
     description: 'Cupped pepperoni, hot honey, and chili oil over molten mozzarella.',
@@ -76,13 +133,24 @@ export const pizzas: Pizza[] = [
     price: 18,
     image: '/assets/v2/hero-inferno.webp',
     alt: 'Pepperoni Inferno pizza',
-    floats: ['pepperoni', 'chili', 'garlic', 'olive'],
+    fill: '#E8B2A4',
+    floats: [
+      float('pepperoni', '3.5%', '9%', 96, -20, 18),
+      float('chili', '15%', '18%', 56, 16, 32),
+      float('pepperoni', '5%', '29%', 68, 10, 22, true),
+      float('chili', '78%', '6%', 72, 24, 16),
+      float('garlic', '88%', '80%', 56, -12, 26, true),
+      float('olive', '74%', '83%', 62, 8, 14, true),
+      float('pepperoni', '20%', '7%', 50, -16, 20, true),
+    ],
   },
   {
     id: 'smoky',
     index: '05',
     name: 'Smoky BBQ Chicken',
+    lines: ['Smoky BBQ', 'Chicken'],
     kicker: 'Smoky collection',
+    collection: 'bold',
     giant: 'SMOKY',
     tagline: 'Wood smoke, then the glaze.',
     description: 'Charred chicken, smoked onion, and a dark glaze from the wood oven.',
@@ -91,13 +159,24 @@ export const pizzas: Pizza[] = [
     price: 20,
     image: '/assets/v2/hero-smoky.webp',
     alt: 'Smoky barbecue chicken pizza',
-    floats: ['garlic', 'olive', 'chili', 'mushroom'],
+    fill: '#E0C4AE',
+    floats: [
+      float('garlic', '3.5%', '9%', 90, -22, 18),
+      float('olive', '15%', '18%', 56, 14, 30),
+      float('chili', '5%', '29%', 64, 8, 22, true),
+      float('mushroom', '78%', '6%', 74, 18, 16),
+      float('garlic', '88%', '80%', 56, -10, 26, true),
+      float('olive', '74%', '83%', 62, 12, 14, true),
+      float('chili', '20%', '7%', 48, -14, 20, true),
+    ],
   },
   {
     id: 'luxurious',
     index: '06',
     name: 'Truffle Burrata',
+    lines: ['Truffle', 'Burrata'],
     kicker: 'Luxurious collection',
+    collection: 'bold',
     giant: 'TRUFFLE',
     tagline: 'A pie that does not hurry.',
     description: 'Black truffle, roasted mushrooms, and a whole burrata at the center.',
@@ -106,7 +185,16 @@ export const pizzas: Pizza[] = [
     price: 26,
     image: '/assets/v2/hero-luxurious.webp',
     alt: 'Truffle and burrata pizza',
-    floats: ['mushroom', 'basil-2', 'garlic', 'olive'],
+    fill: '#E8D8C4',
+    floats: [
+      float('mushroom', '3.5%', '9%', 94, -18, 18),
+      float('basil-2', '15%', '18%', 56, 16, 32),
+      float('garlic', '5%', '29%', 66, 10, 22, true),
+      float('olive', '78%', '6%', 70, 20, 16),
+      float('mushroom', '88%', '80%', 60, -12, 26, true),
+      float('basil-1', '74%', '83%', 64, 8, 14, true),
+      float('garlic', '20%', '7%', 48, -16, 20, true),
+    ],
   },
 ]
 
@@ -121,6 +209,39 @@ export const ingredientSrc: Record<string, string> = {
   'tomato-slice': '/assets/v2/ing-tomato-slice.webp',
   tomato: '/assets/v2/ing-tomato.webp',
 }
+
+export const pairings = [
+  {
+    id: 'garlic-knots',
+    name: 'Wood-Fired Garlic Knots',
+    price: 7,
+    image: '/assets/v2/ing-garlic.webp',
+    note: 'Blistered knots with garlic oil.',
+  },
+  {
+    id: 'hot-honey-dip',
+    name: 'Hot Honey Dip',
+    price: 2.5,
+    image: '/assets/v2/ing-chili.webp',
+    note: 'Chili honey for the crust.',
+  },
+  {
+    id: 'tiramisu',
+    name: 'Tiramisu',
+    price: 8,
+    image: '/assets/v2/hero-luxurious.webp',
+    note: 'Espresso cream, cocoa, and a slow finish.',
+  },
+  {
+    id: 'blood-orange-soda',
+    name: 'Sicilian Blood Orange Soda',
+    price: 4,
+    image: '/assets/v2/ing-tomato.webp',
+    note: 'Bright citrus, lightly bitter.',
+  },
+] as const
+
+export type Pairing = (typeof pairings)[number]
 
 export const cravings = [
   { id: 'margherita', label: 'Classic' },
@@ -178,10 +299,34 @@ export const navLinks = [
   { href: '#cravings', id: 'cravings', label: 'Cravings' },
 ] as const
 
+export const menuCategories: Array<{
+  id: Collection
+  title: string
+  blurb: string
+  collection: string
+}> = [
+  {
+    id: 'classic',
+    title: 'CLASSIC & FRESH',
+    blurb: 'Tomato, cheese, and garden pies from the wood oven',
+    collection: 'Classic collection',
+  },
+  {
+    id: 'bold',
+    title: 'BOLD & SMOKY',
+    blurb: 'Heat, smoke, and a slower, richer finish',
+    collection: 'Bold collection',
+  },
+]
+
 export function formatPrice(price: number) {
-  return `$${price}`
+  return Number.isInteger(price) ? `$${price}` : `$${price.toFixed(2)}`
 }
 
 export function pizzaById(id: string) {
   return pizzas.find((pizza) => pizza.id === id) ?? pizzas[0]
+}
+
+export function pairingById(id: string) {
+  return pairings.find((item) => item.id === id)
 }

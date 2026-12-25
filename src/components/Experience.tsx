@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { FloatingIngredients, usePauseOffscreen, type FloatItem } from '@/components/FloatingBits'
+import { useOrder } from '@/components/OrderProvider'
 import { cappedDpr } from '@/lib/motion'
 import type { VantaEffect } from 'vanta/dist/vanta.fog.min'
 
@@ -16,6 +17,7 @@ export function Experience() {
   const sectionRef = usePauseOffscreen<HTMLElement>()
   const vantaRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const { openDrawer } = useOrder()
 
   useEffect(() => {
     const section = sectionRef.current
@@ -139,6 +141,13 @@ export function Experience() {
           <p className="mt-5 max-w-md text-base leading-relaxed text-[#F5F0E8]/75">
             Keep scrolling and pull the first slice. Golden mozzarella stretches, thins, and finally snaps.
           </p>
+          <button
+            type="button"
+            className="btn-accent mt-8 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium"
+            onClick={() => openDrawer({ view: 'menu' })}
+          >
+            Order Now
+          </button>
         </div>
         <div className="relative mx-auto w-full max-w-[640px]">
           <video

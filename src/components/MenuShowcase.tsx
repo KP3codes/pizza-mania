@@ -1,161 +1,120 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import Image from 'next/image'
-import { AddButton } from '@/components/AddButton'
+import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
-import { formatPrice, pizzas } from '@/lib/menu'
-import { cn } from '@/lib/cn'
+import { formatPrice, menuCategories, pizzas, type Pizza } from '@/lib/menu'
+import { scrollToSelector } from '@/lib/scroll'
 
 export function MenuShowcase() {
-  const { index, pizza, setIndex, theme } = useTheme()
-  const [hover, setHover] = useState<number | null>(null)
-  const preview = pizzas[index] ?? pizza
-  const frame = useRef(0)
-  const hoverLock = useRef(false)
-  const pinned = useRef<number | null>(null)
-  const scheduleRef = useRef<(releasePin?: boolean) => void>(() => {})
-
-  useEffect(() => {
-    const pick = () => {
-      frame.current = 0
-      if (hoverLock.current || pinned.current !== null) return
-      const section = document.getElementById('menu')
-      if (!section) return
-      const bounds = section.getBoundingClientRect()
-      if (bounds.bottom < 80 || bounds.top > window.innerHeight - 80) return
-      const rows = Array.from(section.querySelectorAll<HTMLElement>('[data-menu-row]'))
-      if (!rows.length) return
-      const marker = window.innerHeight * 0.42
-      let best = Number(rows[0].getAttribute('data-menu-row'))
-      let bestDistance = Infinity
-      rows.forEach((row) => {
-        const rowIndex = Number(row.getAttribute('data-menu-row'))
-        if (!Number.isFinite(rowIndex)) return
-        const rect = row.getBoundingClientRect()
-        const distance = Math.abs(rect.top + rect.height / 2 - marker)
-        if (distance < bestDistance) {
-          bestDistance = distance
-          best = rowIndex
-        }
-      })
-      setIndex(best)
-    }
-
-    const schedule = (releasePin = false) => {
-      if (releasePin) pinned.current = null
-      if (frame.current) return
-      frame.current = window.requestAnimationFrame(pick)
-    }
-
-    scheduleRef.current = schedule
-    pick()
-    const onScroll = () => schedule(true)
-    const onResize = () => schedule(true)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onResize)
-    return () => {
-      if (frame.current) window.cancelAnimationFrame(frame.current)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [setIndex])
+  const { setPizzaId } = useTheme()
 
   return (
-    <section
-      id="menu"
-      data-tone={theme.scheme}
-      className="theme-surface overflow-x-clip"
-      style={{ color: theme.ink, backgroundColor: theme.bgLight }}
-    >
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-20 sm:gap-12 sm:py-24 md:px-10 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)] lg:py-32">
-        <div className="min-w-0 lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow text-accent">The menu</p>
-          <h2 className="headline mt-4 text-[clamp(2.4rem,8vw,3.75rem)] md:text-[56px]">
-            Six pizzas.
-            <br />
-            Zero boring
-            <br />
-            bites.
-          </h2>
-          <div className="relative mx-auto mt-8 aspect-square w-40 sm:w-48">
-            <div
-              aria-hidden
-              className="absolute bottom-[6%] left-1/2 h-3 w-[46%] -translate-x-1/2 rounded-full"
-              style={{ background: 'radial-gradient(ellipse at center, rgba(20,16,12,0.28) 0, transparent 72%)' }}
-            />
-            <Image
-              src={preview.image}
-              alt={preview.alt}
-              width={1200}
-              height={1200}
-              unoptimized
-              className="relative h-full w-full object-contain"
-            />
-          </div>
-          <p className="mt-4 text-sm opacity-70">{preview.note}</p>
-          <AddButton label="Add to order" className="btn-accent mt-5" item={preview} />
+    <section id="menu" data-tone="light" className="menu-canvas overflow-x-clip">
+      <div className="mx-auto max-w-[1380px] px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-28">
+        <p className="text-[13px] font-medium tracking-[0.04em] text-[#4A3A34]/80">Choose your craving</p>
+        <h2 className="mt-3 font-display text-[clamp(4.4rem,16vw,10.5rem)] leading-[0.8] tracking-[-0.02em] text-[#D94B43]">PIZZA.</h2>
+
+        <div className="mt-14 flex flex-col gap-16 lg:mt-20 lg:gap-20">
+          {menuCategories.map((category) => (
+            <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
+              <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
+                <h3 className="font-display text-2xl uppercase tracking-wide text-[#3A1614] sm:text-3xl lg:text-4xl">{category.title}</h3>
+                <p className="max-w-md text-left text-[13px] leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
+              </div>
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+                {pizzas
+                  .filter((item) => item.collection === category.id)
+                  .map((item) => (
+                    <li key={item.id} className="min-w-0">
+                      <PizzaCard
+                        item={item}
+                        collection={category.collection}
+                        onExplore={() => {
+                          setPizzaId(item.id)
+                          scrollToSelector('#hero')
+                        }}
+                      />
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
         </div>
-        <ul className="min-w-0">
-          {pizzas.map((item, itemIndex) => {
-            const on = itemIndex === index || itemIndex === hover
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  data-menu-row={itemIndex}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType !== 'mouse') return
-                    pinned.current = null
-                    hoverLock.current = true
-                    setHover(itemIndex)
-                    setIndex(itemIndex)
-                  }}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType !== 'mouse') return
-                    hoverLock.current = false
-                    setHover(null)
-                    scheduleRef.current()
-                  }}
-                  onFocus={() => {
-                    if (!window.matchMedia('(pointer: fine)').matches) {
-                      setIndex(itemIndex)
-                      return
-                    }
-                    pinned.current = null
-                    hoverLock.current = true
-                    setHover(itemIndex)
-                    setIndex(itemIndex)
-                  }}
-                  onBlur={(event) => {
-                    if (event.currentTarget.matches(':hover')) return
-                    hoverLock.current = false
-                    setHover(null)
-                    scheduleRef.current()
-                  }}
-                  onClick={() => {
-                    pinned.current = itemIndex
-                    hoverLock.current = false
-                    setHover(null)
-                    setIndex(itemIndex)
-                  }}
-                  className={cn(
-                    'grid w-full min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-current/10 py-4 text-left sm:gap-4 sm:py-5',
-                    on && 'text-accent',
-                  )}
-                >
-                  <span className="font-display text-2xl tabular-nums opacity-50">{item.index}</span>
-                  <span className="min-w-0">
-                    <span className="block font-serif text-2xl font-normal leading-none">{item.name}</span>
-                    <span className="mt-1 block text-[13px] leading-snug opacity-65">{item.note}</span>
-                  </span>
-                  <span className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
       </div>
     </section>
+  )
+}
+
+function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: string; onExplore: () => void }) {
+  const { addPizza, openDrawer } = useOrder()
+  const [added, setAdded] = useState(false)
+
+  return (
+    <article
+      className="group relative flex h-full min-h-[30rem] w-full flex-col overflow-hidden rounded-[20px] bg-[#ECE7E1] p-4 text-left text-[#3A1614] transition-colors duration-300 ease-out hover:bg-[var(--menu-fill)] focus-within:bg-[var(--menu-fill)] min-[390px]:p-5 sm:min-h-[34rem] sm:p-6"
+      style={{ ['--menu-fill' as string]: item.fill }}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-[-8%] top-[22%] z-0 select-none text-center font-display text-[clamp(3.4rem,11vw,5.6rem)] uppercase leading-none tracking-tight text-[#3A1614] opacity-[0.12] transition-opacity duration-300 group-hover:opacity-[0.18] group-focus-within:opacity-[0.18]"
+      >
+        {item.giant}
+      </span>
+
+      <span className="relative z-10 mx-auto block h-56 w-full sm:h-64">
+        <span
+          aria-hidden
+          className="absolute bottom-[5%] left-1/2 h-3 w-[44%] -translate-x-1/2 rounded-full"
+          style={{ background: 'radial-gradient(ellipse at center, rgba(20,16,12,0.28) 0, transparent 72%)' }}
+        />
+        <span className="relative mx-auto block h-full w-[78%] origin-bottom transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04] group-focus-within:-translate-y-1 group-focus-within:scale-[1.04]">
+          <Image src={item.image} alt={item.alt} width={800} height={800} unoptimized className="h-full w-full object-contain object-bottom" />
+        </span>
+      </span>
+
+      <span className="relative z-10 mt-4 flex flex-1 flex-col">
+        <span className="block text-[11px] opacity-65">{collection}</span>
+        <span className="mt-1 flex items-baseline justify-between gap-3">
+          <span className="font-display text-xl leading-[1.05] tracking-tight sm:text-2xl">
+            {item.lines[0]}
+            <br />
+            {item.lines[1]}
+          </span>
+          <span className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</span>
+        </span>
+        <span className="mt-2.5 line-clamp-3 block min-h-[3.85rem] text-[12.5px] leading-relaxed opacity-75">{item.note}</span>
+        <span className="mt-3 flex flex-wrap gap-1.5">
+          {item.tags.map((tag) => (
+            <span key={tag} className="rounded-full border border-current/15 px-2.5 py-1 text-[11px] tracking-wide">
+              {tag}
+            </span>
+          ))}
+        </span>
+        <span className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+          <button
+            type="button"
+            onClick={onExplore}
+            aria-label={`Explore ${item.name}`}
+            className="inline-flex min-h-11 items-center rounded-full bg-[#3A1614] px-5 py-2 text-xs font-medium text-[#F5F0E8] transition-colors hover:bg-[#2A100E]"
+          >
+            Explore
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              addPizza(item)
+              setAdded(true)
+              window.setTimeout(() => setAdded(false), 1200)
+              openDrawer({ view: 'bag' })
+            }}
+            className="inline-flex min-h-11 items-center rounded-full bg-[#F5F0E8] px-4 py-2 text-xs font-medium text-[#3A1614] shadow-[inset_0_0_0_1px_rgba(58,22,20,0.28)] transition-colors hover:bg-white"
+          >
+            {added ? 'Added' : '+ Order'}
+          </button>
+        </span>
+      </span>
+    </article>
   )
 }

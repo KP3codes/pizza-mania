@@ -1,6 +1,6 @@
 # Pizza Mania
 
-Different Slice, Different Mania. A static Next.js site for wood-fired pies: an editorial pizza carousel, six-pizza menu, build-your-own pie, pinned story, cheese-pull experience, and a slide-over order tray.
+Different Slice, Different Mania. A static Next.js site for wood-fired pies: an editorial pizza carousel, photo-card menu, build-your-own pie, pinned story, cheese-pull experience, and a three-step order drawer with a live ticket.
 
 ## Stack
 
@@ -10,6 +10,7 @@ Different Slice, Different Mania. A static Next.js site for wood-fired pies: an 
 - Lenis smooth scroll, synced to GSAP ScrollTrigger
 - Per-pizza tonal themes with 0.6s colour transitions
 - Framer Motion for carousel swaps and the order drawer
+- Demo ordering persisted in `localStorage` (no real payment)
 
 ## Develop
 

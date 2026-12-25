@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { BagIcon } from '@/components/OrderDrawer'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
+import { findActiveOrder, orderMayStillBeLive } from '@/lib/order'
 import { navLinks } from '@/lib/menu'
 import { scrollToSelector } from '@/lib/scroll'
 import { cn } from '@/lib/cn'
@@ -17,10 +20,12 @@ function heroStillCoversTop(hero: HTMLElement) {
 }
 
 export function Navbar() {
-  const { count, openCart } = useOrder()
+  const { count, openDrawer, history, hydrated } = useOrder()
   const { theme } = useTheme()
+  const liveOrder = useLiveOrder(history, hydrated)
   const [tone, setTone] = useState<'light' | 'dark'>(theme.scheme)
   const [pastHero, setPastHero] = useState(false)
+  const [compact, setCompact] = useState(false)
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState('')
   const activeRef = useRef('')
@@ -126,22 +131,51 @@ export function Navbar() {
   }, [])
 
   useEffect(() => {
-    if (!pastHero) setOpen(false)
-  }, [pastHero])
+    const media = window.matchMedia('(max-width: 1023px)')
+    const update = () => setCompact(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!pastHero && !compact) setOpen(false)
+  }, [pastHero, compact])
+
+  useEffect(() => {
+    if (!open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.dispatchEvent(new CustomEvent('pm-lenis', { detail: 'stop' }))
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = previous
+      window.dispatchEvent(new CustomEvent('pm-lenis', { detail: 'start' }))
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [open])
 
   const go = (href: string) => {
     setOpen(false)
     scrollToSelector(href)
   }
 
-  const revealed = pastHero || open
+  const openOrder = () => {
+    setOpen(false)
+    openDrawer()
+  }
+
+  const revealed = pastHero || open || compact
 
   useEffect(() => {
     const header = headerRef.current
     if (!header) return
-    if (revealed) header.removeAttribute('inert')
+    if (revealed || compact) header.removeAttribute('inert')
     else header.setAttribute('inert', '')
-  }, [revealed])
+  }, [revealed, compact])
 
   return (
     <header
@@ -155,9 +189,7 @@ export function Navbar() {
       style={
         revealed
           ? {
-              backgroundColor: onDark
-                ? 'rgba(20,14,12,0.94)'
-                : 'color-mix(in srgb, var(--bg-light) 94%, transparent)',
+              backgroundColor: onDark ? '#140C0A' : 'var(--bg-light)',
             }
           : undefined
       }
@@ -191,30 +223,35 @@ export function Navbar() {
           ))}
           <button
             type="button"
-            onClick={openCart}
-            className="btn-accent relative whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium"
+            onClick={openOrder}
+            className="btn-accent relative inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13px] font-medium"
             aria-label={count > 0 ? `Order now, ${count} items` : 'Order now'}
           >
+            <BagIcon />
             Order Now
             {count > 0 ? (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
                 {count}
               </span>
             ) : null}
+            {liveOrder ? <span className="order-live-dot absolute -right-0.5 -top-0.5" aria-hidden /> : null}
           </button>
         </nav>
         <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
-            onClick={openCart}
-            className="btn-accent relative rounded-full px-3 py-2 text-[12px] font-medium"
+            onClick={openOrder}
+            className="btn-accent relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium"
+            aria-label={count > 0 ? `Order, ${count} items` : 'Order'}
           >
+            <BagIcon />
             Order
             {count > 0 ? (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[color:var(--on-accent)] px-1 text-[10px] font-bold text-[color:var(--accent)]">
                 {count}
               </span>
             ) : null}
+            {liveOrder ? <span className="order-live-dot absolute -right-0.5 -top-0.5" aria-hidden /> : null}
           </button>
           <button
             type="button"
@@ -230,32 +267,59 @@ export function Navbar() {
           </button>
         </div>
       </div>
-      {open ? (
-        <nav
-          id="site-menu"
-          aria-label="Mobile"
-          className={cn(
-            'max-h-[min(70svh,32rem)] overflow-y-auto border-t px-4 pb-4 lg:hidden',
-            onDark ? 'border-cream/15' : 'border-current/10',
-          )}
-        >
-          <div className="grid gap-1 pt-2">
-            {navLinks.map((link) => (
-              <a
-                key={link.id}
-                href={link.href}
-                className="flex min-h-11 items-center rounded-xl px-3 text-[16px] font-medium"
-                onClick={(event) => {
-                  event.preventDefault()
-                  go(link.href)
-                }}
+      {open && typeof document !== 'undefined'
+        ? createPortal(
+            <nav
+              id="site-menu"
+              aria-label="Mobile"
+              className={cn(
+                'fixed inset-x-0 bottom-0 top-[4.25rem] z-[60] flex flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 lg:hidden',
+                onDark ? 'text-cream' : 'text-[color:var(--ink)]',
+              )}
+              style={{ backgroundColor: onDark ? '#140C0A' : '#F5F0E8' }}
+            >
+              <div className="grid gap-2">
+                {navLinks.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    className="flex min-h-14 items-center font-serif text-[2rem] leading-none"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      go(link.href)
+                    }}
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="btn-accent mt-auto inline-flex min-h-14 items-center justify-center rounded-full px-6 text-base font-medium"
+                onClick={openOrder}
               >
-                {link.label}
-              </a>
-            ))}
-          </div>
-        </nav>
-      ) : null}
+                Order Now
+                {count > 0 ? ` · ${count}` : ''}
+              </button>
+            </nav>,
+            document.body,
+          )
+        : null}
     </header>
   )
+}
+
+function useLiveOrder(history: ReturnType<typeof useOrder>['history'], hydrated: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!hydrated || !orderMayStillBeLive(history)) return
+    const id = window.setInterval(() => {
+      const next = Date.now()
+      setNow(next)
+      if (!orderMayStillBeLive(history, next)) window.clearInterval(id)
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [history, hydrated])
+  if (!hydrated) return false
+  return Boolean(findActiveOrder(history, now))
 }
