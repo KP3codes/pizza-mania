@@ -1,28 +1,41 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { flushSync } from 'react-dom'
 import { HeroFloats } from '@/components/FloatingBits'
-import { LiquidWipe, type WipeHandle } from '@/components/LiquidWipe'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
-import { pizzas } from '@/lib/menu'
+import { pizzas, type Pizza } from '@/lib/menu'
 import { heroWash, heroWordSize, themeFor } from '@/lib/theme'
 import { cn } from '@/lib/cn'
+
+const SPIN_MS = 740
 
 export function Hero() {
   const { index, pizza, theme, setIndex } = useTheme()
   const { open, openDrawer } = useOrder()
   const heroRef = useRef<HTMLElement>(null)
-  const wipeRef = useRef<WipeHandle>(null)
   const indexRef = useRef(index)
   const lock = useRef(false)
   const queued = useRef<{ next: number; dir: 1 | -1 } | null>(null)
   const holdUntil = useRef(0)
   const openRef = useRef(open)
+  const spinGen = useRef(0)
+  const spinTimer = useRef(0)
+  const spinDone = useRef<(() => void) | null>(null)
+  const [outgoing, setOutgoing] = useState<{ pizza: Pizza; dir: 1 | -1; gen: number } | null>(null)
   indexRef.current = index
   openRef.current = open
+
+  const clearSpin = useCallback(() => {
+    window.clearTimeout(spinTimer.current)
+    spinTimer.current = 0
+    const done = spinDone.current
+    spinDone.current = null
+    setOutgoing(null)
+    done?.()
+  }, [])
 
   const go = useCallback(
     async (next: number, dir: 1 | -1) => {
@@ -30,26 +43,32 @@ export function Hero() {
       const wrapped = ((next % count) + count) % count
       if (lock.current) {
         queued.current = { next: wrapped, dir }
+        spinGen.current += 1
+        clearSpin()
         return
       }
       if (wrapped === indexRef.current) return
       holdUntil.current = Date.now() + 8000
       lock.current = true
-      const from = themeFor(pizzas[indexRef.current])
-      const to = themeFor(pizzas[wrapped])
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const gen = ++spinGen.current
       try {
-        if (reduce || !wipeRef.current) {
+        if (reduce) {
           flushSync(() => setIndex(wrapped))
         } else {
-          await wipeRef.current.play({
-            from: from.bg,
-            to: to.bg,
-            dir,
-            signature: pizzas[indexRef.current].collection !== pizzas[wrapped].collection,
-            onCover: () => {
-              flushSync(() => setIndex(wrapped))
-            },
+          const from = pizzas[indexRef.current]
+          flushSync(() => {
+            setOutgoing({ pizza: from, dir, gen })
+            setIndex(wrapped)
+          })
+          await new Promise<void>((resolve) => {
+            spinDone.current = resolve
+            spinTimer.current = window.setTimeout(() => {
+              if (spinGen.current !== gen) return
+              spinDone.current = null
+              setOutgoing(null)
+              resolve()
+            }, SPIN_MS)
           })
         }
       } finally {
@@ -59,7 +78,7 @@ export function Hero() {
         if (pending && pending.next !== indexRef.current) void go(pending.next, pending.dir)
       }
     },
-    [setIndex],
+    [clearSpin, setIndex],
   )
 
   const step = useCallback(
@@ -68,6 +87,12 @@ export function Hero() {
     },
     [go],
   )
+
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(spinTimer.current)
+    }
+  }, [])
 
   useEffect(() => {
     const hero = heroRef.current
@@ -164,7 +189,7 @@ export function Hero() {
 
   const onDark = theme.scheme === 'dark'
   const wordSize = heroWordSize(pizza.giant)
-  const collectionLabel = pizza.collection === 'classic' ? 'Classic & Fresh' : 'Bold & Smoky'
+  const spinDir = outgoing?.dir ?? 1
 
   return (
     <section
@@ -174,76 +199,106 @@ export function Hero() {
       data-hero-palette={pizza.id}
       aria-roledescription="carousel"
       aria-label="The six pizzas"
-      className="relative min-h-[100svh] touch-pan-y overflow-x-clip lg:h-[100svh] lg:overflow-hidden"
+      className="relative flex h-[100svh] flex-col touch-pan-y overflow-hidden"
       style={{
         color: theme.ink,
         background: heroWash(theme),
-        transition: 'background 0.6s ease, color 0.6s ease',
+        transition: 'background 0.65s ease, color 0.65s ease',
       }}
     >
       <span id="top" className="absolute left-0 top-0" />
-      <LiquidWipe ref={wipeRef} />
-      <HeroFloats specs={pizza.floats} />
+      {outgoing ? (
+        <div key={`floats-out-${outgoing.gen}`} className="hero-copy-out absolute inset-0" aria-hidden>
+          <HeroFloats specs={outgoing.pizza.floats} />
+        </div>
+      ) : null}
+      <div key={`floats-in-${pizza.id}`} className={cn('absolute inset-0', outgoing && 'hero-copy-in')}>
+        <HeroFloats specs={pizza.floats} />
+      </div>
 
-      <div className="relative z-20 flex min-h-[100svh] flex-col px-5 pb-[max(1.15rem,env(safe-area-inset-bottom))] pt-[4.75rem] lg:block lg:h-full lg:px-0 lg:pb-0 lg:pt-0">
-        <div className="hero-stage relative z-20 mx-auto mt-1 lg:absolute lg:left-1/2 lg:top-[46%] lg:mx-0 lg:mt-0 lg:-translate-x-1/2 lg:-translate-y-1/2">
+      <div
+        aria-hidden
+        className="hero-word pointer-events-none select-none"
+        style={{
+          color: theme.word,
+          opacity: onDark ? 0.55 : 0.92,
+          ['--word-size' as string]: wordSize.sm,
+          ['--word-lg' as string]: wordSize.lg,
+        }}
+      >
+        {outgoing ? (
           <p
-            aria-hidden
-            className="giant-word pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap leading-[0.78]"
-            style={{
-              color: theme.word,
-              letterSpacing: wordSize.track,
-              opacity: onDark ? 0.55 : 0.92,
-              ['--word-size' as string]: wordSize.sm,
-              ['--word-lg' as string]: wordSize.lg,
-            }}
+            key={`word-out-${outgoing.gen}`}
+            className="giant-word hero-word-out whitespace-nowrap leading-[0.78]"
+            style={{ letterSpacing: heroWordSize(outgoing.pizza.giant).track }}
           >
-            {pizza.giant}
+            {outgoing.pizza.giant}
           </p>
-          <div data-hero-stage className="idle-float relative z-10 h-full w-full will-change-transform">
-            <Image
-              src={pizza.image}
-              alt={pizza.alt}
-              width={1200}
-              height={1200}
-              unoptimized
-              priority
-              className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
-            />
+        ) : null}
+        <p
+          key={`word-in-${pizza.giant}`}
+          className={cn('giant-word whitespace-nowrap leading-[0.78]', outgoing && 'hero-word-in')}
+          style={{ letterSpacing: wordSize.track }}
+        >
+          {pizza.giant}
+        </p>
+      </div>
+
+      <div className="hero-stage">
+        <div data-hero-stage className="relative h-full w-full will-change-transform">
+          <div className="idle-float relative h-full w-full">
+            {outgoing ? (
+              <div
+                key={`out-${outgoing.gen}`}
+                className={cn('hero-spin absolute inset-0', outgoing.dir === 1 ? 'hero-spin-out-next' : 'hero-spin-out-prev')}
+              >
+                <Image
+                  src={outgoing.pizza.image}
+                  alt=""
+                  width={1200}
+                  height={1200}
+                  unoptimized
+                  className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
+                />
+              </div>
+            ) : null}
+            <div
+              key={`in-${pizza.id}-${outgoing?.gen ?? 0}`}
+              className={cn(
+                'hero-spin absolute inset-0',
+                outgoing ? (spinDir === 1 ? 'hero-spin-in-next' : 'hero-spin-in-prev') : undefined,
+              )}
+            >
+              <Image
+                src={pizza.image}
+                alt={pizza.alt}
+                width={1200}
+                height={1200}
+                unoptimized
+                priority
+                className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
+              />
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="relative z-40 mt-3 flex flex-col gap-4 lg:contents">
-          <div className="order-3 w-full max-w-md lg:absolute lg:bottom-[6vh] lg:left-[4.5vw] lg:order-none lg:w-[min(320px,28vw)] xl:left-[6vw] xl:w-[340px]">
-            <p className="text-[13px] font-medium opacity-70">{collectionLabel}</p>
-            <h1 className="mt-1.5 font-serif text-[clamp(1.85rem,7vw,3.6rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2">
-              {pizza.lines[0]}
-              <br />
-              {pizza.lines[1]}
-            </h1>
-            <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
-            <p className="mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: theme.muted }}>
-              {pizza.description}
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-2 lg:mt-4">
-              {pizza.onTop.map((item) => (
-                <li key={item} className="rounded-full border border-current/15 px-3 py-1 text-[11px] tracking-wide">
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => openDrawer({ pizzaId: pizza.id })}
-              className="btn-accent mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6"
-            >
-              Order Pizza
-            </button>
+      <div className="relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-[min(62vw,268px)] pt-2 lg:block lg:px-0 lg:pb-0 lg:pt-0">
+        <div className="relative z-40 mt-auto flex flex-col gap-3 lg:contents">
+          <div className="relative order-3 w-full max-w-md lg:absolute lg:left-[4.5vw] lg:top-[16vh] lg:order-none lg:w-[min(300px,24vw)] xl:left-[5vw] xl:w-[320px]">
+            {outgoing ? (
+              <div key={`copy-out-${outgoing.gen}`} className="hero-copy-out absolute inset-0" aria-hidden inert={true}>
+                <TastingCopy pizza={outgoing.pizza} muted={themeFor(outgoing.pizza).muted} />
+              </div>
+            ) : null}
+            <div key={`copy-in-${pizza.id}`} className={outgoing ? 'hero-copy-in' : undefined}>
+              <TastingCopy pizza={pizza} muted={theme.muted} onOrder={() => openDrawer({ pizzaId: pizza.id })} />
+            </div>
           </div>
 
           <div
             data-hero-controls
-            className="order-2 flex w-full max-w-md flex-col items-center gap-2.5 lg:absolute lg:right-[max(1.25rem,3vw)] lg:top-1/2 lg:order-none lg:w-[min(240px,22vw)] lg:-translate-y-1/2 lg:gap-4"
+            className="order-2 flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(1.25rem,3vw)] lg:top-[32%] lg:order-none lg:w-[min(240px,22vw)] lg:-translate-y-1/2 lg:gap-4"
           >
             <div
               className="flex rounded-full p-1"
@@ -301,5 +356,51 @@ export function Hero() {
         {pizza.name}, pizza {index + 1} of 6
       </p>
     </section>
+  )
+}
+
+function TastingCopy({
+  pizza,
+  muted,
+  onOrder,
+}: {
+  pizza: Pizza
+  muted: string
+  onOrder?: () => void
+}) {
+  const collectionLabel = pizza.collection === 'classic' ? 'Classic & Fresh' : 'Bold & Smoky'
+  return (
+    <>
+      <p className="text-[13px] font-medium opacity-70">{collectionLabel}</p>
+      <h1 className="mt-1.5 font-serif text-[clamp(1.7rem,6.4vw,3.4rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2">
+        {pizza.lines[0]}
+        <br />
+        {pizza.lines[1]}
+      </h1>
+      <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
+      <p className="mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: muted }}>
+        {pizza.description}
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-2 lg:mt-4">
+        {pizza.onTop.map((item) => (
+          <li key={item} className="rounded-full border border-current/15 px-3 py-1 text-[11px] tracking-wide">
+            {item}
+          </li>
+        ))}
+      </ul>
+      {onOrder ? (
+        <button
+          type="button"
+          onClick={onOrder}
+          className="btn-accent mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6"
+        >
+          Order Pizza
+        </button>
+      ) : (
+        <span className="btn-accent mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6">
+          Order Pizza
+        </span>
+      )}
+    </>
   )
 }

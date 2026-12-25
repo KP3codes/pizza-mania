@@ -105,7 +105,7 @@ export function heroWordSize(word: string) {
   const short = length <= 6
   return {
     sm: short ? 'clamp(3.1rem, 17.5vw, 5.2rem)' : `clamp(2.7rem, ${Math.min(22, 210 / length)}vw, 5.6rem)`,
-    lg: short ? 'clamp(7.4rem, 19.5vw, 18.5rem)' : `clamp(6.4rem, ${Math.min(16.4, 148 / length)}vw, 16.8rem)`,
+    lg: short ? 'clamp(7.4rem, 19.5vw, 18.5rem)' : `clamp(5.6rem, ${Math.min(11.2, 108 / length)}vw, 10.5rem)`,
     track: length >= 9 ? '0.01em' : length >= 7 ? '0.03em' : '0.06em',
   }
 }

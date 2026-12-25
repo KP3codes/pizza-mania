@@ -73,7 +73,8 @@ export function Intro({ active, onDone }: Props) {
     const tl = gsap.timeline({ onComplete: () => finish(true) })
     gsap.set(word, { opacity: 0 })
     gsap.set(title, { opacity: 0, y: 18 })
-    gsap.set(pizza, { opacity: 1, scale: 1 })
+    gsap.set(pizza, { opacity: 1, rotate: -22 })
+    tl.to(pizza, { rotate: 0, duration: 1.15, ease: 'power3.out' }, 0.05)
     tl.to(title, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out' }, 0.18)
     floats.forEach((el, index) => {
       const rot = Number(el.dataset.rot) || 0
@@ -99,7 +100,7 @@ export function Intro({ active, onDone }: Props) {
     <div
       role="region"
       aria-label="Opening sequence"
-      className={cn('fixed inset-0 z-[60] overflow-hidden', leaving && 'pointer-events-none')}
+      className={cn('fixed inset-0 z-[60] flex flex-col overflow-hidden', leaving && 'pointer-events-none')}
       style={{
         background: heroWash(theme),
         color: theme.ink,
@@ -122,33 +123,34 @@ export function Intro({ active, onDone }: Props) {
         )
       })}
 
-      <div className="relative flex min-h-[100svh] flex-col px-5 pt-[4.75rem] lg:block lg:h-full lg:px-0 lg:pt-0">
-        <div className="hero-stage relative z-20 mx-auto mt-1 lg:absolute lg:left-1/2 lg:top-[46%] lg:mx-0 lg:mt-0 lg:-translate-x-1/2 lg:-translate-y-1/2">
-          <p
-            ref={wordRef}
-            aria-hidden
-            className="giant-word pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap leading-[0.78]"
-            style={{
-              color: theme.word,
-              letterSpacing: wordSize.track,
-              opacity: 0,
-              ['--word-size' as string]: wordSize.sm,
-              ['--word-lg' as string]: wordSize.lg,
-            }}
-          >
-            MARGHERITA
-          </p>
-          <div ref={pizzaRef} className="relative z-10 h-full w-full">
-            <Image
-              src={classic.image}
-              alt=""
-              width={1200}
-              height={1200}
-              unoptimized
-              priority
-              className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
-            />
-          </div>
+      <div
+        aria-hidden
+        className="hero-word pointer-events-none select-none"
+        style={{
+          color: theme.word,
+          ['--word-size' as string]: wordSize.sm,
+          ['--word-lg' as string]: wordSize.lg,
+        }}
+      >
+        <p
+          ref={wordRef}
+          className="giant-word whitespace-nowrap leading-[0.78]"
+          style={{ letterSpacing: wordSize.track, opacity: 0 }}
+        >
+          MARGHERITA
+        </p>
+      </div>
+      <div className="hero-stage">
+        <div ref={pizzaRef} className="hero-spin relative z-10 h-full w-full">
+          <Image
+            src={classic.image}
+            alt=""
+            width={1200}
+            height={1200}
+            unoptimized
+            priority
+            className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
+          />
         </div>
       </div>
 
@@ -165,7 +167,7 @@ export function Intro({ active, onDone }: Props) {
       <button
         type="button"
         onClick={() => finish(false)}
-        className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 min-h-11 rounded-full border border-current/20 bg-white/80 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em]"
+        className="absolute bottom-[min(54vw,15.5rem)] right-[max(1.25rem,env(safe-area-inset-right))] z-40 min-h-11 rounded-full border border-current/20 bg-white/80 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         Skip intro
       </button>
