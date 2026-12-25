@@ -3,42 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { gsap } from '@/lib/gsap'
+import { pizzas, ingredientSrc } from '@/lib/menu'
+import { heroWash, heroWordSize, themeFor } from '@/lib/theme'
 import { cn } from '@/lib/cn'
 
 export const INTRO_KEY = 'pizza-mania-intro'
-
-const DUST = [
-  [8, 18, 2],
-  [16, 42, 1.5],
-  [22, 12, 2.5],
-  [28, 68, 1.5],
-  [34, 28, 2],
-  [41, 8, 1.5],
-  [47, 54, 2],
-  [53, 22, 1.5],
-  [58, 72, 2.5],
-  [64, 16, 1.5],
-  [71, 38, 2],
-  [76, 62, 1.5],
-  [82, 24, 2],
-  [88, 48, 1.5],
-  [93, 14, 2],
-  [12, 78, 1.5],
-  [38, 84, 2],
-  [69, 80, 1.5],
-  [86, 74, 2],
-  [51, 36, 1.5],
-] as const
-
-const INTRO_FLOATS = [
-  { src: '/assets/v2/ing-basil-1.webp', className: 'left-[6%] top-[28%] w-16 md:w-24', rot: -28 },
-  { src: '/assets/v2/ing-basil-2.webp', className: 'left-[14%] top-[46%] w-12 md:w-16', rot: 18 },
-  { src: '/assets/v2/ing-tomato.webp', className: 'left-[18%] top-[18%] w-10 md:w-14', rot: -12 },
-  { src: '/assets/v2/ing-garlic.webp', className: 'right-[16%] top-[22%] w-12 md:w-16', rot: 16 },
-  { src: '/assets/v2/ing-tomato-slice.webp', className: 'right-[8%] top-[38%] w-14 md:w-20', rot: 22 },
-  { src: '/assets/v2/ing-chili.webp', className: 'right-[8%] top-[62%] w-12 md:right-[12%] md:top-[52%] md:w-16', rot: -18 },
-  { src: '/assets/v2/ing-basil-1.webp', className: 'right-[22%] top-[16%] w-10 md:w-14', rot: 32 },
-] as const
 
 type Props = {
   active: boolean
@@ -51,10 +20,16 @@ export function Intro({ active, onDone }: Props) {
   const doneTimer = useRef<number | null>(null)
   const onDoneRef = useRef(onDone)
   const titleRef = useRef<HTMLParagraphElement>(null)
+  const wordRef = useRef<HTMLParagraphElement>(null)
   const pizzaRef = useRef<HTMLDivElement>(null)
+  const lockupRef = useRef<HTMLDivElement>(null)
   onDoneRef.current = onDone
 
-  const finish = useCallback(() => {
+  const classic = pizzas[0]
+  const theme = themeFor(classic)
+  const wordSize = heroWordSize(classic.giant)
+
+  const finish = useCallback((matched = false) => {
     if (finished.current) return
     finished.current = true
     try {
@@ -63,7 +38,7 @@ export function Intro({ active, onDone }: Props) {
       /* private mode */
     }
     setLeaving(true)
-    doneTimer.current = window.setTimeout(() => onDoneRef.current(), 320)
+    doneTimer.current = window.setTimeout(() => onDoneRef.current(), matched ? 220 : 300)
   }, [])
 
   useEffect(() => {
@@ -75,27 +50,43 @@ export function Intro({ active, onDone }: Props) {
   useEffect(() => {
     if (!active) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finish()
+      finish(true)
       return
     }
 
     const title = titleRef.current
+    const word = wordRef.current
     const pizza = pizzaRef.current
-    if (!title || !pizza) {
-      finish()
+    const lockup = lockupRef.current
+    if (!title || !word || !pizza || !lockup) {
+      finish(true)
       return
     }
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') finish()
+      if (event.key === 'Escape') finish(false)
     }
     window.addEventListener('keydown', onKey)
-    const safety = window.setTimeout(finish, 5600)
+    const safety = window.setTimeout(() => finish(false), 6400)
 
-    const tl = gsap.timeline({ onComplete: finish })
-    tl.fromTo(title, { y: 28, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out' }, 0.08)
-    tl.fromTo(pizza, { y: 160, opacity: 0.2 }, { y: 0, opacity: 1, duration: 1.05, ease: 'power3.out' }, 0.22)
-    tl.to({}, { duration: 2.4 })
+    const floats = Array.from(document.querySelectorAll<HTMLElement>('[data-intro-float]'))
+    const tl = gsap.timeline({ onComplete: () => finish(true) })
+    gsap.set(word, { opacity: 0 })
+    gsap.set(title, { opacity: 0, y: 18 })
+    gsap.set(pizza, { opacity: 1, scale: 1 })
+    tl.to(title, { opacity: 1, y: 0, duration: 0.55, ease: 'power2.out' }, 0.18)
+    floats.forEach((el, index) => {
+      const rot = Number(el.dataset.rot) || 0
+      tl.fromTo(
+        el,
+        { opacity: 0, y: 16, rotation: rot + 12 },
+        { opacity: 1, y: 0, rotation: rot, duration: 0.7, ease: 'power3.out' },
+        0.35 + index * 0.04,
+      )
+    })
+    tl.to(lockup, { y: -28, opacity: 0, duration: 0.42, ease: 'power3.in' }, 2.15)
+    tl.to(word, { opacity: 0.92, duration: 0.5, ease: 'power2.out' }, 2.35)
+    tl.to({}, { duration: 0.7 }, 2.9)
 
     return () => {
       tl.kill()
@@ -110,76 +101,71 @@ export function Intro({ active, onDone }: Props) {
       aria-label="Opening sequence"
       className={cn('fixed inset-0 z-[60] overflow-hidden', leaving && 'pointer-events-none')}
       style={{
-        background: 'radial-gradient(90% 80% at 50% 42%, #2A1610 0%, #0D0807 100%)',
+        background: heroWash(theme),
+        color: theme.ink,
         opacity: leaving ? 0 : 1,
-        transition: leaving ? 'opacity 320ms linear' : undefined,
+        transition: leaving ? 'opacity 220ms linear' : undefined,
       }}
     >
-      <div className="pointer-events-none absolute inset-0" aria-hidden>
-        {DUST.map(([x, y, size], index) => (
-          <span
-            key={`${x}-${y}`}
-            className="intro-dust absolute rounded-full bg-[#F3E2C4]"
+      {classic.floats.map((spec, index) => {
+        const y = Number.parseFloat(spec.y)
+        return (
+          <div
+            key={`${spec.key}-${index}`}
+            className={cn('pointer-events-none absolute', (spec.hideOnMobile || y > 26) && 'hidden lg:block')}
+            style={{ left: spec.x, top: spec.y, width: spec.size, height: spec.size }}
+          >
+            <div data-intro-float data-rot={spec.rot} className="h-full w-full opacity-0" style={{ transform: `rotate(${spec.rot}deg)` }}>
+              <Image src={ingredientSrc[spec.key]} alt="" width={spec.size} height={spec.size} unoptimized className="h-full w-full object-contain" />
+            </div>
+          </div>
+        )
+      })}
+
+      <div className="relative flex min-h-[100svh] flex-col px-5 pt-[4.75rem] lg:block lg:h-full lg:px-0 lg:pt-0">
+        <div className="hero-stage relative z-20 mx-auto mt-1 lg:absolute lg:left-1/2 lg:top-[46%] lg:mx-0 lg:mt-0 lg:-translate-x-1/2 lg:-translate-y-1/2">
+          <p
+            ref={wordRef}
+            aria-hidden
+            className="giant-word pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap leading-[0.78]"
             style={{
-              left: `${x}%`,
-              top: `${y}%`,
-              width: size,
-              height: size,
-              animationDelay: `${index * 0.18}s`,
+              color: theme.word,
+              letterSpacing: wordSize.track,
+              opacity: 0,
+              ['--word-size' as string]: wordSize.sm,
+              ['--word-lg' as string]: wordSize.lg,
             }}
-          />
-        ))}
+          >
+            MARGHERITA
+          </p>
+          <div ref={pizzaRef} className="relative z-10 h-full w-full">
+            <Image
+              src={classic.image}
+              alt=""
+              width={1200}
+              height={1200}
+              unoptimized
+              priority
+              className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
+            />
+          </div>
+        </div>
       </div>
 
-      {INTRO_FLOATS.map((item) => (
-        <Image
-          key={item.className}
-          src={item.src}
-          alt=""
-          width={160}
-          height={160}
-          unoptimized
-          className={cn('pointer-events-none absolute z-20 object-contain', item.className)}
-          style={{ transform: `rotate(${item.rot}deg)` }}
-        />
-      ))}
-
-      <p
-        ref={titleRef}
-        className="absolute left-1/2 top-[11.5%] z-10 w-[94vw] -translate-x-1/2 text-center font-display text-[clamp(4.8rem,16.4vw,12.2rem)] leading-[0.78] tracking-[0.05em] text-white"
-      >
-        PIZZA MANIA
-      </p>
-
-      <div
-        ref={pizzaRef}
-        className="absolute bottom-[-18%] left-1/2 z-30 w-[min(118vw,520px)] -translate-x-1/2 md:bottom-[-37%] md:w-[min(72vw,1040px)]"
-      >
-        <Image
-          src="/assets/v2/hero-margherita.webp"
-          alt=""
-          width={1200}
-          height={1200}
-          unoptimized
-          priority
-          className="h-auto w-full drop-shadow-[0_30px_50px_rgba(0,0,0,0.45)]"
-        />
+      <div ref={lockupRef} className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center px-4">
+        <p
+          ref={titleRef}
+          className="font-display text-[clamp(3.4rem,14vw,9.5rem)] leading-[0.82] tracking-[0.04em]"
+          style={{ color: theme.ink, opacity: 0 }}
+        >
+          PIZZA MANIA
+        </p>
       </div>
-
-      <Image
-        src="/assets/v2/ing-basil-1.webp"
-        alt=""
-        width={280}
-        height={280}
-        unoptimized
-        className="pointer-events-none absolute -bottom-8 -left-10 z-40 w-36 blur-[3px] md:w-52"
-        style={{ transform: 'rotate(-24deg)' }}
-      />
 
       <button
         type="button"
-        onClick={finish}
-        className="absolute bottom-[46%] right-[max(1.25rem,env(safe-area-inset-right))] z-50 min-h-11 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-sm md:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+        onClick={() => finish(false)}
+        className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 min-h-11 rounded-full border border-current/20 bg-white/80 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em]"
       >
         Skip intro
       </button>

@@ -155,8 +155,14 @@ img {
   }
 }
 
-.hero-pie {
-  width: min(118vw, 520px);
+.hero-stage {
+  width: min(62vw, 16.25rem);
+  height: min(62vw, 16.25rem);
+  overflow: visible;
+}
+
+.hero-stage .giant-word {
+  font-size: var(--word-size, clamp(3.1rem, 14vw, 6.4rem));
 }
 
 .hero-float {
@@ -176,14 +182,13 @@ img {
 }
 
 @media (min-width: 1024px) {
-  .hero-pie {
-    width: min(62vw, 860px);
+  .hero-stage {
+    width: min(46vh, 29.5rem);
+    height: min(46vh, 29.5rem);
   }
-}
 
-@media (min-width: 1440px) {
-  .hero-pie {
-    width: min(68vw, 980px);
+  .hero-stage .giant-word {
+    font-size: var(--word-lg, clamp(7.2rem, 14vw, 18.5rem));
   }
 
   .hero-float {

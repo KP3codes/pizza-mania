@@ -7,7 +7,6 @@ import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { findActiveOrder, orderMayStillBeLive } from '@/lib/order'
 import { heroNavLinks, navLinks } from '@/lib/menu'
-import { heroPaletteFor } from '@/lib/theme'
 import { scrollToSelector } from '@/lib/scroll'
 import { cn } from '@/lib/cn'
 
@@ -22,8 +21,7 @@ function heroStillCoversTop(hero: HTMLElement) {
 
 export function Navbar() {
   const { count, openDrawer, history, hydrated } = useOrder()
-  const { theme, pizza } = useTheme()
-  const heroPalette = heroPaletteFor(pizza)
+  const { theme } = useTheme()
   const liveOrder = useLiveOrder(history, hydrated)
   const [tone, setTone] = useState<'light' | 'dark'>(theme.scheme)
   const [pastHero, setPastHero] = useState(false)
@@ -33,7 +31,7 @@ export function Navbar() {
   const activeRef = useRef('')
   const headerRef = useRef<HTMLElement>(null)
   const onHero = !pastHero
-  const onDark = onHero ? heroPalette.scheme === 'dark' : tone === 'dark'
+  const onDark = onHero ? theme.scheme === 'dark' : tone === 'dark'
 
   useEffect(() => {
     let io: IntersectionObserver | null = null
@@ -191,7 +189,7 @@ export function Navbar() {
       )}
       style={{
         backgroundColor: onHero ? 'transparent' : onDark ? '#140C0A' : 'var(--bg-light)',
-        color: onHero ? heroPalette.ink : undefined,
+        color: onHero ? theme.ink : undefined,
       }}
     >
       <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 lg:px-10 lg:py-3.5">

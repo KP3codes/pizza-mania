@@ -1,279 +1,305 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import Image from 'next/image'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { HeroFloats, usePauseOffscreen } from '@/components/FloatingBits'
+import { flushSync } from 'react-dom'
+import { HeroFloats } from '@/components/FloatingBits'
+import { LiquidWipe, type WipeHandle } from '@/components/LiquidWipe'
+import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
-import { formatPrice, pizzas } from '@/lib/menu'
-import { EASE } from '@/lib/motion'
-import { heroPaletteFor, reelWash } from '@/lib/theme'
+import { pizzas } from '@/lib/menu'
+import { heroWash, heroWordSize, themeFor } from '@/lib/theme'
 import { cn } from '@/lib/cn'
 
 export function Hero() {
-  const ref = usePauseOffscreen<HTMLElement>()
-  const { index, pizza, setIndex } = useTheme()
-  const palette = heroPaletteFor(pizza)
-  const reduce = useReducedMotion()
-  const [paused, setPaused] = useState(false)
-  const drag = useRef<{ x: number; active: boolean }>({ x: 0, active: false })
-  const idleTimer = useRef<number | null>(null)
-  const wordSize =
-    pizza.giant.length >= 9
-      ? 'clamp(4.6rem, 16.8vw, 15.2rem)'
-      : pizza.giant.length >= 7
-        ? 'clamp(5.2rem, 19.4vw, 16.8rem)'
-        : pizza.giant.length >= 6
-          ? 'clamp(5.6rem, 21.5vw, 18rem)'
-          : 'clamp(6rem, 23.5vw, 19rem)'
-  const wordTrack = pizza.giant.length <= 5 ? '0.14em' : pizza.giant.length <= 6 ? '0.08em' : pizza.giant.length <= 7 ? '0.04em' : '0.01em'
+  const { index, pizza, theme, setIndex } = useTheme()
+  const { open, openDrawer } = useOrder()
+  const heroRef = useRef<HTMLElement>(null)
+  const wipeRef = useRef<WipeHandle>(null)
+  const indexRef = useRef(index)
+  const lock = useRef(false)
+  const queued = useRef<{ next: number; dir: 1 | -1 } | null>(null)
+  const holdUntil = useRef(0)
+  const openRef = useRef(open)
+  indexRef.current = index
+  openRef.current = open
 
-  const step = useCallback(
-    (dir: number) => {
-      setIndex(index + dir)
+  const go = useCallback(
+    async (next: number, dir: 1 | -1) => {
+      const count = pizzas.length
+      const wrapped = ((next % count) + count) % count
+      if (lock.current) {
+        queued.current = { next: wrapped, dir }
+        return
+      }
+      if (wrapped === indexRef.current) return
+      holdUntil.current = Date.now() + 8000
+      lock.current = true
+      const from = themeFor(pizzas[indexRef.current])
+      const to = themeFor(pizzas[wrapped])
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      try {
+        if (reduce || !wipeRef.current) {
+          flushSync(() => setIndex(wrapped))
+        } else {
+          await wipeRef.current.play({
+            from: from.bg,
+            to: to.bg,
+            dir,
+            signature: pizzas[indexRef.current].collection !== pizzas[wrapped].collection,
+            onCover: () => {
+              flushSync(() => setIndex(wrapped))
+            },
+          })
+        }
+      } finally {
+        const pending = queued.current
+        queued.current = null
+        lock.current = false
+        if (pending && pending.next !== indexRef.current) void go(pending.next, pending.dir)
+      }
     },
-    [index, setIndex],
+    [setIndex],
   )
 
-  const bumpIdle = useCallback(() => {
-    setPaused(true)
-    if (idleTimer.current) window.clearTimeout(idleTimer.current)
-    idleTimer.current = window.setTimeout(() => setPaused(false), 4200)
-  }, [])
+  const step = useCallback(
+    (dir: 1 | -1) => {
+      void go(indexRef.current + dir, dir)
+    },
+    [go],
+  )
 
   useEffect(() => {
-    if (reduce || paused) return
-    const timer = window.setInterval(() => {
-      if (ref.current?.classList.contains('is-paused')) return
-      if (document.body.dataset.intro === 'on') return
-      setIndex(index + 1)
-    }, 6500)
-    return () => window.clearInterval(timer)
-  }, [index, paused, reduce, ref, setIndex])
+    const hero = heroRef.current
+    if (!hero) return
 
-  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement) {
-        if (event.target.isContentEditable || event.target.closest('input, textarea, select')) return
-      }
-      const hero = document.getElementById('hero')
-      if (!hero) return
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select')) return
       const rect = hero.getBoundingClientRect()
       if (rect.bottom < 80 || rect.top > window.innerHeight - 80) return
-      if (event.key === 'ArrowRight') {
-        event.preventDefault()
-        bumpIdle()
-        step(1)
-      }
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault()
-        bumpIdle()
-        step(-1)
-      }
+      event.preventDefault()
+      step(event.key === 'ArrowRight' ? 1 : -1)
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [bumpIdle, step])
+
+    let swipe: { id: number; x: number; y: number; axis: 'x' | 'y' | null } | null = null
+    const onDown = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('button, a, input, textarea, select, [data-float]')) return
+      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null }
+    }
+    const onMove = (event: PointerEvent) => {
+      if (!swipe || event.pointerId !== swipe.id) return
+      const dx = event.clientX - swipe.x
+      const dy = event.clientY - swipe.y
+      if (!swipe.axis && Math.hypot(dx, dy) >= 10) {
+        swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y'
+      }
+    }
+    const onUp = (event: PointerEvent) => {
+      if (!swipe || event.pointerId !== swipe.id) return
+      const dx = event.clientX - swipe.x
+      const dy = event.clientY - swipe.y
+      const axis = swipe.axis
+      swipe = null
+      if (axis !== 'x' || Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return
+      step(dx < 0 ? 1 : -1)
+    }
+    hero.addEventListener('pointerdown', onDown)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      hero.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
+  }, [step])
 
   useEffect(() => {
+    const hero = heroRef.current
+    if (!hero) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) return
+    const timer = window.setInterval(() => {
+      if (document.body.dataset.intro === 'on' || openRef.current || Date.now() < holdUntil.current) return
+      if (hero.classList.contains('is-paused')) return
+      const rect = hero.getBoundingClientRect()
+      if (rect.bottom < window.innerHeight * 0.45) return
+      step(1)
+    }, 6500)
+    return () => window.clearInterval(timer)
+  }, [step])
+
+  useEffect(() => {
+    const hero = heroRef.current
+    if (!hero) return
+    const stage = hero.querySelector<HTMLElement>('[data-hero-stage]')
+    if (!stage) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const fine = window.matchMedia('(pointer: fine)').matches
+    if (reduce || !fine) return
+    const onMove = (event: PointerEvent) => {
+      const rect = hero.getBoundingClientRect()
+      const x = ((event.clientX - rect.left) / rect.width - 0.5) * 16
+      const y = ((event.clientY - rect.top) / rect.height - 0.5) * 12
+      stage.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+    }
+    const onLeave = () => {
+      stage.style.transform = 'translate3d(0, 0, 0)'
+    }
+    hero.addEventListener('pointermove', onMove)
+    hero.addEventListener('pointerleave', onLeave)
     return () => {
-      if (idleTimer.current) window.clearTimeout(idleTimer.current)
+      hero.removeEventListener('pointermove', onMove)
+      hero.removeEventListener('pointerleave', onLeave)
     }
   }, [])
+
+  const onDark = theme.scheme === 'dark'
+  const wordSize = heroWordSize(pizza.giant)
+  const collectionLabel = pizza.collection === 'classic' ? 'Classic & Fresh' : 'Bold & Smoky'
 
   return (
     <section
-      ref={ref}
+      ref={heroRef}
       id="hero"
-      data-tone={palette.scheme}
+      data-tone={theme.scheme}
       data-hero-palette={pizza.id}
       aria-roledescription="carousel"
       aria-label="The six pizzas"
-      className="relative min-h-[100svh] touch-pan-y overflow-hidden"
-      style={{ background: reelWash(palette), color: palette.ink, transition: 'background 0.6s ease, color 0.6s ease' }}
-      onPointerDown={(event) => {
-        if ((event.target as HTMLElement).closest('[data-float], [data-hero-controls], button, a')) return
-        drag.current = { x: event.clientX, active: true }
-        bumpIdle()
-      }}
-      onPointerUp={(event) => {
-        if (!drag.current.active) return
-        const delta = event.clientX - drag.current.x
-        drag.current.active = false
-        if (Math.abs(delta) > 48) step(delta < 0 ? 1 : -1)
-      }}
-      onPointerCancel={() => {
-        drag.current.active = false
+      className="relative min-h-[100svh] touch-pan-y overflow-x-clip lg:h-[100svh] lg:overflow-hidden"
+      style={{
+        color: theme.ink,
+        background: heroWash(theme),
+        transition: 'background 0.6s ease, color 0.6s ease',
       }}
     >
       <span id="top" className="absolute left-0 top-0" />
+      <LiquidWipe ref={wipeRef} />
       <HeroFloats specs={pizza.floats} />
 
-      <div className="pointer-events-none relative z-40 mx-auto flex min-h-[100svh] w-full max-w-[1600px] flex-col px-5 pb-0 pt-[4.6rem] lg:block lg:h-[100svh] lg:px-0 lg:pt-0">
-        <div className="relative z-10 mx-auto mt-2 w-full text-center lg:absolute lg:left-1/2 lg:top-[12.4%] lg:mt-0 lg:w-[96vw] lg:-translate-x-1/2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] lg:text-[12px]" style={{ color: palette.muted }}>
-            {pizza.eyebrow}
-          </p>
-          <h1
-            className="giant-word mt-1 select-none whitespace-nowrap leading-[0.78]"
+      <div className="relative z-20 flex min-h-[100svh] flex-col px-5 pb-[max(1.15rem,env(safe-area-inset-bottom))] pt-[4.75rem] lg:block lg:h-full lg:px-0 lg:pb-0 lg:pt-0">
+        <div className="hero-stage relative z-20 mx-auto mt-1 lg:absolute lg:left-1/2 lg:top-[46%] lg:mx-0 lg:mt-0 lg:-translate-x-1/2 lg:-translate-y-1/2">
+          <p
+            aria-hidden
+            className="giant-word pointer-events-none absolute left-1/2 top-1/2 z-0 -translate-x-1/2 -translate-y-1/2 select-none whitespace-nowrap leading-[0.78]"
             style={{
-              color: palette.word,
-              fontSize: wordSize,
-              letterSpacing: wordTrack,
+              color: theme.word,
+              letterSpacing: wordSize.track,
+              opacity: onDark ? 0.55 : 0.92,
+              ['--word-size' as string]: wordSize.sm,
+              ['--word-lg' as string]: wordSize.lg,
             }}
           >
             {pizza.giant}
-          </h1>
-        </div>
-
-        <div className="hero-pie pointer-events-none absolute bottom-[-16%] left-1/2 z-20 -translate-x-1/2 lg:bottom-[-29%]">
-          <OrbitArc index={index} color={palette.arc} reduce={Boolean(reduce)} />
-          <div className="relative aspect-square w-full">
-            <AnimatePresence initial={false} mode="wait">
-              <motion.div
-                key={pizza.id}
-                className="absolute inset-0"
-                initial={reduce ? false : { opacity: 0, rotate: -16, scale: 0.96 }}
-                animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                exit={reduce ? undefined : { opacity: 0, rotate: 14, scale: 0.97 }}
-                transition={{ duration: 0.55, ease: EASE }}
-              >
-                <Image
-                  src={pizza.image}
-                  alt={pizza.alt}
-                  width={1200}
-                  height={1200}
-                  unoptimized
-                  priority={index === 0}
-                  className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
-                />
-              </motion.div>
-            </AnimatePresence>
+          </p>
+          <div data-hero-stage className="idle-float relative z-10 h-full w-full will-change-transform">
+            <Image
+              src={pizza.image}
+              alt={pizza.alt}
+              width={1200}
+              height={1200}
+              unoptimized
+              priority
+              className="h-full w-full object-contain drop-shadow-[0_28px_40px_rgba(20,12,10,0.28)]"
+            />
           </div>
         </div>
 
-        <div
-          data-hero-controls
-          className="pointer-events-auto relative z-40 mt-4 flex w-full flex-col gap-3 lg:absolute lg:left-[1.6vw] lg:top-[50%] lg:mt-0 lg:w-[min(176px,13vw)] lg:gap-4"
-        >
-          <div>
-            <p className="font-display text-[3.4rem] leading-none tracking-wide lg:text-[4.4rem]">
-              {pizza.index}
-              <span className="ml-1 align-top text-[0.95rem] tracking-[0.08em] opacity-70">/ 06</span>
+        <div className="relative z-40 mt-3 flex flex-col gap-4 lg:contents">
+          <div className="order-3 w-full max-w-md lg:absolute lg:bottom-[6vh] lg:left-[4.5vw] lg:order-none lg:w-[min(320px,28vw)] xl:left-[6vw] xl:w-[340px]">
+            <p className="text-[13px] font-medium opacity-70">{collectionLabel}</p>
+            <h1 className="mt-1.5 font-serif text-[clamp(1.85rem,7vw,3.6rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2">
+              {pizza.lines[0]}
+              <br />
+              {pizza.lines[1]}
+            </h1>
+            <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
+            <p className="mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: theme.muted }}>
+              {pizza.description}
             </p>
-            <p className="mt-2 font-display text-[1.55rem] uppercase leading-[0.9] tracking-[0.04em] lg:text-[1.85rem]">{pizza.heroTitle}</p>
-            <p className="mt-2 max-w-[32ch] text-[12.5px] leading-[1.4] lg:mt-3 lg:text-[12.5px]" style={{ color: palette.muted }}>
-              {pizza.heroCopy.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Previous pizza"
-            onClick={() => {
-              bumpIdle()
-              step(-1)
-            }}
-            className="grid h-12 w-12 place-items-center rounded-full border border-current/45"
-          >
-            ←
-          </button>
-        </div>
-
-        <div
-          data-hero-controls
-          className="pointer-events-auto relative z-40 mt-3 flex w-full flex-col items-start gap-3 pb-[46vw] lg:absolute lg:right-[1.6vw] lg:top-[46%] lg:mt-0 lg:w-[min(204px,15.5vw)] lg:items-end lg:gap-4 lg:pb-0"
-        >
-          <div className="flex items-center gap-1.5 lg:gap-1.5">
-            {pizzas.map((item, itemIndex) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={item.name}
-                onClick={() => {
-                  bumpIdle()
-                  setIndex(itemIndex)
-                }}
-                className={cn(
-                  'h-8 w-8 overflow-hidden rounded-full ring-2 transition-[box-shadow] duration-300 lg:h-7 lg:w-7',
-                  itemIndex === index ? 'ring-current' : 'ring-current/25',
-                )}
-              >
-                <Image src={item.image} alt="" width={80} height={80} unoptimized className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
-          <div className="hidden w-full lg:block lg:text-right">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] opacity-70">On top</p>
-            <ul className="mt-2 grid gap-1 text-[11px] font-semibold uppercase tracking-[0.12em]">
+            <ul className="mt-3 flex flex-wrap gap-2 lg:mt-4">
               {pizza.onTop.map((item) => (
-                <li key={item} className="flex items-center gap-2 lg:justify-end">
-                  <span className="lg:order-2">{item.toUpperCase()}</span>
-                  <span aria-hidden className="opacity-70">
-                    •
-                  </span>
+                <li key={item} className="rounded-full border border-current/15 px-3 py-1 text-[11px] tracking-wide">
+                  {item}
                 </li>
               ))}
             </ul>
+            <button
+              type="button"
+              onClick={() => openDrawer({ pizzaId: pizza.id })}
+              className="btn-accent mt-4 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6"
+            >
+              Order Pizza
+            </button>
           </div>
-          <button
-            type="button"
-            aria-label="Next pizza"
-            onClick={() => {
-              bumpIdle()
-              step(1)
-            }}
-            className="grid h-12 w-12 place-items-center rounded-full border border-current/45"
+
+          <div
+            data-hero-controls
+            className="order-2 flex w-full max-w-md flex-col items-center gap-2.5 lg:absolute lg:right-[max(1.25rem,3vw)] lg:top-1/2 lg:order-none lg:w-[min(240px,22vw)] lg:-translate-y-1/2 lg:gap-4"
           >
-            →
-          </button>
+            <div
+              className="flex rounded-full p-1"
+              style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.45)' }}
+            >
+              {(['classic', 'bold'] as const).map((collection) => {
+                const active = pizza.collection === collection
+                return (
+                  <button
+                    key={collection}
+                    type="button"
+                    onClick={() => {
+                      if (active) return
+                      const next = pizzas.findIndex((item) => item.collection === collection)
+                      void go(next, collection === 'bold' ? 1 : -1)
+                    }}
+                    className={cn(
+                      'min-h-11 rounded-full px-4 text-[13px] font-medium capitalize lg:min-h-0 lg:px-3 lg:py-1.5 lg:text-[12px]',
+                      active && 'btn-accent',
+                    )}
+                  >
+                    {collection === 'classic' ? 'Classic' : 'Bold'}
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="font-sans text-[1.55rem] font-semibold leading-none tracking-tight tabular-nums" aria-hidden>
+              {pizza.index}
+              <span className="text-[13px] font-medium opacity-50"> / 06</span>
+            </p>
+            <div className="h-[2px] w-16 overflow-hidden rounded-full bg-current/25" aria-hidden>
+              <div
+                className="h-full bg-current transition-[width] duration-500"
+                style={{ width: `${((index + 1) / pizzas.length) * 100}%` }}
+              />
+            </div>
+            <div
+              className="inline-flex min-h-11 max-w-full items-center overflow-hidden rounded-full border border-current/20 text-[12.5px] font-medium tracking-wide"
+              style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }}
+            >
+              <button type="button" className="px-3 py-2" aria-label="Previous pizza" onClick={() => step(-1)}>
+                ←
+              </button>
+              <span className="swipe-cue px-1">Swipe to explore pizzas</span>
+              <button type="button" className="px-3 py-2" aria-label="Next pizza" onClick={() => step(1)}>
+                →
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <Image
-        src="/assets/v2/ing-basil-1.webp"
-        alt=""
-        width={280}
-        height={280}
-        unoptimized
-        className="pointer-events-none absolute -bottom-10 -left-12 z-30 hidden w-40 blur-[3px] lg:block lg:w-56"
-        style={{ transform: 'rotate(-22deg)' }}
-      />
-
       <p className="sr-only" aria-live="polite">
-        {pizza.name}, pizza {index + 1} of 6, {formatPrice(pizza.price)}
+        {pizza.name}, pizza {index + 1} of 6
       </p>
     </section>
-  )
-}
-
-function OrbitArc({ index, color, reduce }: { index: number; color: string; reduce: boolean }) {
-  const progress = pizzas.length <= 1 ? 0 : index / (pizzas.length - 1)
-  const angle = Math.PI * (1 - progress)
-  const cx = 50 + Math.cos(angle) * 46
-  const cy = 52 - Math.sin(angle) * 46
-
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 100 60"
-      className="pointer-events-none absolute left-1/2 top-[-7%] z-30 w-[108%] -translate-x-1/2 overflow-visible"
-    >
-      <path d="M 6 52 A 44 44 0 0 1 94 52" fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" opacity="0.28" />
-      <path d="M 6 52 A 44 44 0 0 1 94 52" fill="none" stroke={color} strokeWidth="1.35" strokeLinecap="round" opacity="0.98" />
-      <circle
-        cx={cx}
-        cy={cy}
-        r="2.35"
-        fill={color}
-        style={{
-          filter: `drop-shadow(0 0 8px ${color}) drop-shadow(0 0 14px ${color})`,
-          transition: reduce ? undefined : 'cx 0.6s ease, cy 0.6s ease',
-        }}
-      />
-    </svg>
   )
 }
