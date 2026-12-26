@@ -790,6 +790,133 @@ html.lenis body {
   overflow: clip;
 }
 
+.build-pizza-stage {
+  transform-origin: center center;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.build-pizza-bake {
+  transition: filter 280ms ease;
+}
+
+.build-base {
+  transform-origin: center center;
+}
+
+.build-base-in-next {
+  animation: build-base-in-next 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.build-base-in-prev {
+  animation: build-base-in-prev 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.build-base-out-next {
+  animation: build-base-out-next 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.build-base-out-prev {
+  animation: build-base-out-prev 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.build-topping {
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  animation: build-topping-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: left 280ms cubic-bezier(0.22, 1, 0.36, 1), top 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.build-size-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5%;
+  z-index: 3;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg-light) 78%, white);
+  box-shadow: 0 6px 16px rgba(20, 12, 10, 0.16);
+}
+
+.build-inferno {
+  background: radial-gradient(circle at 50% 48%, rgba(196, 48, 28, 0.16), transparent 46%);
+  mix-blend-mode: multiply;
+}
+
+.build-flake,
+.build-oil {
+  position: absolute;
+  border-radius: 999px;
+}
+
+.build-flake {
+  background: #c43328;
+  box-shadow: 0 1px 1px rgba(80, 12, 8, 0.35);
+}
+
+.build-oil {
+  background: radial-gradient(circle at 35% 30%, #f0a15a, #c2412d 62%, #7a1d16);
+  opacity: 0.82;
+}
+
+@keyframes build-base-in-next {
+  from {
+    opacity: 0;
+    transform: rotate(10deg) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes build-base-in-prev {
+  from {
+    opacity: 0;
+    transform: rotate(-10deg) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes build-base-out-next {
+  from {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(-10deg) scale(1.01);
+  }
+}
+
+@keyframes build-base-out-prev {
+  from {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(10deg) scale(1.01);
+  }
+}
+
+@keyframes build-topping-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::after,
