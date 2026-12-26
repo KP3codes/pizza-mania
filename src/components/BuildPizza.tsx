@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { formatPrice, ingredientSrc } from '@/lib/menu'
+import { EASE } from '@/lib/motion'
 import { SIZES, type SizeId } from '@/lib/order'
 import { cn } from '@/lib/cn'
 
@@ -52,178 +54,136 @@ const DEFAULTS = {
   finish: 'fired' as Finish,
 }
 
-const SIZE_LOOK: Record<SizeId, { scale: number; tag: string }> = {
-  personal: { scale: 0.84, tag: '10"' },
-  classic: { scale: 0.94, tag: '12"' },
-  large: { scale: 1.04, tag: '16"' },
+const SIZE_LOOK: Record<SizeId, { scale: number; tag: string; ring: number }> = {
+  personal: { scale: 0.84, tag: '10"', ring: 0.98 },
+  classic: { scale: 0.94, tag: '12"', ring: 1.05 },
+  large: { scale: 1.04, tag: '16"', ring: 1.12 },
 }
 
 const DOUGH_LOOK: Record<
   Dough,
-  { filter: string; shadow: string; bump: number; contact: string; contactWidth: string }
+  { warmth: string; ambient: string; contact: string; contactWidth: string; bump: number }
 > = {
   thin: {
-    filter: 'contrast(1.08) saturate(1.03)',
-    shadow: 'drop-shadow(0 4px 5px rgba(20,12,10,0.3))',
-    bump: 0.985,
-    contact: 'rgba(20,16,12,0.36)',
-    contactWidth: '42%',
+    warmth: 'saturate(1.02) contrast(1.03)',
+    ambient: 'drop-shadow(0 8px 10px rgba(28, 16, 12, 0.16))',
+    contact: 'rgba(24, 14, 10, 0.28)',
+    contactWidth: '46%',
+    bump: 0.99,
   },
   classic: {
-    filter: 'none',
-    shadow: 'drop-shadow(0 16px 18px rgba(20,12,10,0.28))',
+    warmth: 'saturate(1.03)',
+    ambient: 'drop-shadow(0 18px 22px rgba(28, 16, 12, 0.2))',
+    contact: 'rgba(24, 14, 10, 0.24)',
+    contactWidth: '54%',
     bump: 1,
-    contact: 'rgba(20,16,12,0.28)',
-    contactWidth: '50%',
   },
   thick: {
-    filter: 'sepia(0.14) saturate(1.1) brightness(1.03)',
-    shadow: 'drop-shadow(0 26px 28px rgba(20,12,10,0.4))',
-    bump: 1.035,
-    contact: 'rgba(20,16,12,0.34)',
-    contactWidth: '58%',
+    warmth: 'sepia(0.06) saturate(1.05) brightness(1.015)',
+    ambient: 'drop-shadow(0 26px 28px rgba(28, 16, 12, 0.24))',
+    contact: 'rgba(24, 14, 10, 0.26)',
+    contactWidth: '60%',
+    bump: 1.02,
   },
 }
 
-const FINISH_FILTER: Record<Finish, string> = {
-  mild: 'brightness(1.04) contrast(0.96)',
-  fired: 'contrast(1.05) saturate(1.04)',
-  inferno: 'contrast(1.12) saturate(1.08) brightness(0.96)',
+const FINISH_LOOK: Record<Finish, { glow: string; tune: string }> = {
+  mild: {
+    glow: 'radial-gradient(circle, rgba(232, 186, 112, 0.62) 0%, rgba(232, 186, 112, 0.2) 46%, transparent 72%)',
+    tune: 'brightness(1.02) contrast(0.99)',
+  },
+  fired: {
+    glow: 'radial-gradient(circle, rgba(214, 132, 58, 0.66) 0%, rgba(176, 86, 36, 0.22) 48%, transparent 74%)',
+    tune: 'contrast(1.03) saturate(1.03)',
+  },
+  inferno: {
+    glow: 'radial-gradient(circle, rgba(168, 52, 32, 0.78) 0%, rgba(122, 36, 24, 0.32) 52%, transparent 78%)',
+    tune: 'contrast(1.05) saturate(1.04)',
+  },
 }
 
-const TOPPING_LOOK: Record<Topping, { count: number; size: number; srcs: string[] }> = {
-  pepperoni: { count: 8, size: 11, srcs: [ingredientSrc.pepperoni] },
-  basil: { count: 8, size: 11, srcs: [ingredientSrc['basil-1'], ingredientSrc['basil-2']] },
-  chili: { count: 7, size: 8, srcs: [ingredientSrc.chili] },
-  mushroom: { count: 8, size: 10, srcs: [ingredientSrc.mushroom] },
-  olive: { count: 9, size: 7, srcs: [ingredientSrc.olive] },
-  tomato: { count: 7, size: 11, srcs: [ingredientSrc['tomato-slice']] },
+type OrbitPiece = {
+  key: string
+  src: string
+  angle: number
+  radius: number
+  size: number
+  rot: number
 }
 
-const CUSTOM_BASES = SAUCES.flatMap((sauce) =>
-  CHEESES.map((cheese) => customBase(sauce.id, cheese.id)),
-)
+const ORBIT: Record<Topping, OrbitPiece[]> = {
+  pepperoni: [
+    { key: 'pepperoni-a', src: ingredientSrc.pepperoni, angle: 8, radius: 48.6, size: 11.5, rot: -14 },
+    { key: 'pepperoni-b', src: ingredientSrc.pepperoni, angle: 204, radius: 49.1, size: 10.2, rot: 16 },
+  ],
+  basil: [
+    { key: 'basil-a', src: ingredientSrc['basil-1'], angle: 38, radius: 48.9, size: 12.4, rot: -22 },
+    { key: 'basil-b', src: ingredientSrc['basil-2'], angle: 218, radius: 48.4, size: 11.2, rot: 18 },
+  ],
+  chili: [
+    { key: 'chili-a', src: ingredientSrc.chili, angle: 68, radius: 48.8, size: 13.2, rot: 28 },
+    { key: 'chili-b', src: ingredientSrc.chili, angle: 248, radius: 49.2, size: 11.6, rot: -32 },
+  ],
+  mushroom: [
+    { key: 'mushroom-a', src: ingredientSrc.mushroom, angle: 98, radius: 48.7, size: 12.6, rot: -8 },
+    { key: 'mushroom-b', src: ingredientSrc.mushroom, angle: 278, radius: 49, size: 11.4, rot: 12 },
+  ],
+  olive: [
+    { key: 'olive-a', src: ingredientSrc.olive, angle: 128, radius: 48.3, size: 8.6, rot: 10 },
+    { key: 'olive-b', src: ingredientSrc.olive, angle: 308, radius: 49, size: 7.8, rot: -18 },
+  ],
+  tomato: [
+    { key: 'tomato-a', src: ingredientSrc['tomato-slice'], angle: 146, radius: 48.8, size: 11.8, rot: 8 },
+    { key: 'tomato-b', src: ingredientSrc['tomato-slice'], angle: 338, radius: 49.2, size: 10.6, rot: -10 },
+  ],
+}
+
+const CUSTOM_BASES = SAUCES.flatMap((sauce) => CHEESES.map((cheese) => customBase(sauce.id, cheese.id)))
+const ORBIT_SRCS = Object.values(ORBIT).flatMap((pieces) => pieces.map((piece) => piece.src))
 
 function customBase(sauce: Sauce, cheese: Cheese) {
   return `/assets/v2/custom/custom-${sauce}-${cheese}.webp`
 }
 
-function hashSeed(input: string) {
-  let hash = 2166136261
-  for (let i = 0; i < input.length; i += 1) {
-    hash ^= input.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return hash >>> 0
-}
-
-function unit(seed: number) {
-  const next = Math.imul(seed ^ (seed >>> 15), 2246822519) >>> 0
-  return (next % 10000) / 10000
-}
-
-type ScatterPiece = {
-  key: string
-  src: string
-  x: number
-  y: number
-  rot: number
-  size: number
-}
-
-function scatterTopping(topping: Topping, cheese: Cheese): ScatterPiece[] {
-  const look = TOPPING_LOOK[topping]
-  const minR = cheese === 'burrata' ? 23 : 14
-  const maxR = cheese === 'burrata' ? 34 : 32
-  return Array.from({ length: look.count }, (_, index) => {
-    const seed = hashSeed(`${topping}-${index}`)
-    const angle = unit(seed) * Math.PI * 2 + index * 0.73
-    const radius = minR + unit(seed + 17) * (maxR - minR)
-    const sizeJitter = 0.9 + unit(seed + 31) * 0.2
-    return {
-      key: `${topping}-${index}`,
-      src: look.srcs[index % look.srcs.length],
-      x: 50 + Math.cos(angle) * radius,
-      y: 50 + Math.sin(angle) * radius,
-      rot: Math.round(unit(seed + 53) * 360),
-      size: look.size * sizeJitter,
-    }
-  })
-}
-
-const INFERNO_FLAKES = Array.from({ length: 18 }, (_, index) => {
-  const seed = hashSeed(`inferno-${index}`)
-  const angle = unit(seed) * Math.PI * 2
-  const radius = 12 + unit(seed + 9) * 20
+function orbitPoint(angle: number, radius: number) {
+  const rad = ((angle - 90) * Math.PI) / 180
   return {
-    key: `flake-${index}`,
-    x: 50 + Math.cos(angle) * radius,
-    y: 50 + Math.sin(angle) * radius,
-    rot: Math.round(unit(seed + 21) * 180),
-    w: 2.1 + unit(seed + 4) * 2.2,
-    h: 1.0 + unit(seed + 8) * 1.1,
-    oil: index % 3 === 0,
+    left: `${50 + Math.cos(rad) * radius}%`,
+    top: `${50 + Math.sin(rad) * radius}%`,
   }
-})
+}
 
 export function BuildPizza() {
   const { theme } = useTheme()
   const { addCustom, openDrawer } = useOrder()
+  const reduce = useReducedMotion()
   const [size, setSize] = useState<SizeId>('classic')
   const [dough, setDough] = useState<Dough>(DEFAULTS.dough)
   const [sauce, setSauce] = useState<Sauce>(DEFAULTS.sauce)
   const [cheese, setCheese] = useState<Cheese>(DEFAULTS.cheese)
   const [toppings, setToppings] = useState<Topping[]>(DEFAULTS.toppings)
   const [finish, setFinish] = useState<Finish>(DEFAULTS.finish)
+  const spinDir = useRef<1 | -1>(1)
+  const prevBase = useRef(customBase(DEFAULTS.sauce, DEFAULTS.cheese))
+
   const baseSrc = customBase(sauce, cheese)
-  const [baseLayer, setBaseLayer] = useState({
-    current: baseSrc,
-    outgoing: null as string | null,
-    gen: 0,
-    dir: 1 as 1 | -1,
-  })
-  const clearTimer = useRef(0)
+  if (prevBase.current !== baseSrc) {
+    spinDir.current = spinDir.current === 1 ? -1 : 1
+    prevBase.current = baseSrc
+  }
+  const sauceMeta = SAUCES.find((item) => item.id === sauce) ?? SAUCES[0]
+  const sizeLook = SIZE_LOOK[size]
+  const doughLook = DOUGH_LOOK[dough]
+  const finishLook = FINISH_LOOK[finish]
+  const stageScale = sizeLook.scale * doughLook.bump
+  const pizzaFilter = `${doughLook.warmth} ${finishLook.tune} ${doughLook.ambient}`
 
   useEffect(() => {
-    const urls = [
-      ...CUSTOM_BASES,
-      ...Object.values(TOPPING_LOOK).flatMap((item) => item.srcs),
-    ]
-    urls.forEach((src) => {
+    ;[...CUSTOM_BASES, ...ORBIT_SRCS].forEach((src) => {
       const img = new window.Image()
       img.src = src
     })
   }, [])
-
-  useEffect(() => {
-    setBaseLayer((prev) => {
-      if (prev.current === baseSrc) return prev
-      return {
-        current: baseSrc,
-        outgoing: prev.current,
-        gen: prev.gen + 1,
-        dir: prev.dir === 1 ? -1 : 1,
-      }
-    })
-  }, [baseSrc])
-
-  useEffect(() => {
-    if (!baseLayer.outgoing) return
-    const gen = baseLayer.gen
-    window.clearTimeout(clearTimer.current)
-    clearTimer.current = window.setTimeout(() => {
-      setBaseLayer((current) => (current.gen === gen ? { ...current, outgoing: null } : current))
-    }, 320)
-    return () => window.clearTimeout(clearTimer.current)
-  }, [baseLayer.gen, baseLayer.outgoing])
-
-  const sauceMeta = SAUCES.find((item) => item.id === sauce) ?? SAUCES[0]
-  const sizeLook = SIZE_LOOK[size]
-  const doughLook = DOUGH_LOOK[dough]
-  const stageScale = sizeLook.scale * doughLook.bump
-  const pizzaFilter = [doughLook.filter, FINISH_FILTER[finish], doughLook.shadow]
-    .filter((part) => part && part !== 'none')
-    .join(' ')
 
   const price = useMemo(() => {
     const doughPrice = DOUGHS.find((item) => item.id === dough)?.price ?? 0
@@ -236,103 +196,102 @@ export function BuildPizza() {
 
   const displayPrice = price + (SIZES.find((item) => item.id === size)?.delta ?? 0)
   const summary = useMemo(() => describe(dough, sauce, cheese, toppings, finish), [cheese, dough, finish, sauce, toppings])
-  const pieces = useMemo(
-    () => toppings.flatMap((id) => scatterTopping(id, cheese)),
-    [cheese, toppings],
-  )
+  const recipeLine = useMemo(() => {
+    const sizeLabel = SIZES.find((item) => item.id === size)?.label ?? '12" Classic'
+    const doughLabel = DOUGHS.find((item) => item.id === dough)?.label ?? 'Classic'
+    const cheeseLabel = CHEESES.find((item) => item.id === cheese)?.label ?? 'Mozzarella'
+    const finishLabel = FINISHES.find((item) => item.id === finish)?.label ?? 'Wood-fired'
+    const toppingLabel = toppings.length
+      ? toppings.map((id) => TOPPINGS.find((item) => item.id === id)?.label).join(', ')
+      : 'No extra toppings'
+    return `${sizeLabel} · ${doughLabel} · ${sauceMeta.label} · ${cheeseLabel} · ${toppingLabel} · ${finishLabel}`
+  }, [cheese, dough, finish, sauceMeta.label, size, toppings])
+
+  const floats = useMemo(() => toppings.flatMap((id) => ORBIT[id]), [toppings])
 
   const toggleTopping = (id: Topping) => {
     setToppings((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   }
 
   return (
-    <section id="build" data-tone={theme.scheme} className="theme-wash" style={{ color: theme.ink, backgroundColor: theme.bg }}>
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 sm:gap-12 sm:py-24 md:px-10 lg:grid-cols-2 lg:py-28">
+    <section id="build" data-tone={theme.scheme} className="theme-wash scroll-mt-24" style={{ color: theme.ink, backgroundColor: theme.bg }}>
+      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 sm:gap-12 sm:px-6 sm:py-24 md:px-10 lg:grid-cols-2 lg:py-28">
         <div className="min-w-0">
           <p className="eyebrow text-accent">Build your own pizza</p>
           <h2 className="headline mt-4 max-w-md text-[clamp(2.35rem,8vw,3.75rem)]">A pie that tells the truth.</h2>
-          <div className="relative mx-auto mt-8 aspect-square w-[min(82vw,380px)] overflow-visible">
+          <div className="build-studio relative mx-auto mt-8 mb-6 aspect-square w-full max-w-[560px] overflow-visible">
             <div
-              className="build-pizza-stage absolute inset-0"
-              style={{ transform: `scale(${stageScale})` }}
+              aria-hidden
+              className="build-glow pointer-events-none absolute left-1/2 top-1/2 h-[92%] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full"
+              style={{ background: finishLook.glow }}
+            />
+            <div
+              className="build-pizza-stage absolute left-1/2 top-1/2 aspect-square w-[min(68vw,450px)] -translate-x-1/2 -translate-y-1/2 lg:w-[min(84vw,450px)]"
+              style={{ transform: `translate(-50%, -50%) scale(${stageScale})` }}
             >
               <div
                 aria-hidden
-                className="absolute bottom-[3%] left-1/2 h-4 -translate-x-1/2 transition-[width,background] duration-300"
+                className="absolute bottom-[2%] left-1/2 h-5 -translate-x-1/2 transition-[width,background] duration-300"
                 style={{
                   width: doughLook.contactWidth,
-                  background: `radial-gradient(ellipse at center, ${doughLook.contact} 0, transparent 72%)`,
+                  background: `radial-gradient(ellipse at center, ${doughLook.contact} 0, transparent 74%)`,
                 }}
               />
-              <div className="build-pizza-bake absolute inset-0" style={{ filter: pizzaFilter }}>
-                {baseLayer.outgoing ? (
-                  <div
-                    key={`out-${baseLayer.gen}`}
-                    className={cn('build-base absolute inset-0', baseLayer.dir === 1 ? 'build-base-out-next' : 'build-base-out-prev')}
-                  >
-                    <Image src={baseLayer.outgoing} alt="" width={900} height={900} unoptimized className="h-full w-full object-contain" />
-                  </div>
-                ) : null}
-                <div
-                  key={`in-${baseLayer.current}-${baseLayer.gen}`}
-                  className={cn(
-                    'build-base absolute inset-0',
-                    baseLayer.outgoing ? (baseLayer.dir === 1 ? 'build-base-in-next' : 'build-base-in-prev') : undefined,
-                  )}
-                >
-                  <Image
-                    src={baseLayer.current}
-                    alt={`${sauce} sauce with ${cheese} cheese`}
-                    width={900}
-                    height={900}
-                    unoptimized
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                {pieces.map((piece) => (
-                  <span
-                    key={piece.key}
-                    className="build-topping pointer-events-none absolute"
-                    style={
-                      {
-                        left: `${piece.x}%`,
-                        top: `${piece.y}%`,
-                        width: `${piece.size}%`,
-                        height: `${piece.size}%`,
-                        '--rot': `${piece.rot}deg`,
-                      } as CSSProperties
-                    }
+              <div
+                className="build-ring pointer-events-none absolute left-1/2 top-1/2 rounded-full"
+                style={{
+                  width: `${sizeLook.ring * 100}%`,
+                  height: `${sizeLook.ring * 100}%`,
+                  transform: 'translate(-50%, -50%)',
+                }}
+              >
+                <span className="build-ring-label">{sizeLook.tag}</span>
+              </div>
+              <div className="absolute inset-0" style={{ filter: pizzaFilter }}>
+                <AnimatePresence initial={false} mode="sync">
+                  <motion.div
+                    key={baseSrc}
+                    className="absolute inset-0"
+                    initial={reduce ? false : { opacity: 0, rotate: spinDir.current * 22 }}
+                    animate={{ opacity: 1, rotate: 0 }}
+                    exit={reduce ? undefined : { opacity: 0, rotate: spinDir.current * -22 }}
+                    transition={{ duration: 0.55, ease: EASE }}
                   >
                     <Image
-                      src={piece.src}
-                      alt=""
-                      width={120}
-                      height={120}
+                      src={baseSrc}
+                      alt={`${sauce} sauce with ${cheese} cheese`}
+                      width={900}
+                      height={900}
                       unoptimized
                       className="h-full w-full object-contain"
                     />
-                  </span>
-                ))}
-                {finish === 'inferno' ? (
-                  <div className="build-inferno pointer-events-none absolute inset-0" aria-hidden>
-                    {INFERNO_FLAKES.map((flake) => (
-                      <span
-                        key={flake.key}
-                        className={flake.oil ? 'build-oil' : 'build-flake'}
-                        style={{
-                          left: `${flake.x}%`,
-                          top: `${flake.y}%`,
-                          width: `${flake.w}%`,
-                          height: `${flake.h}%`,
-                          transform: `translate(-50%, -50%) rotate(${flake.rot}deg)`,
-                        }}
-                      />
-                    ))}
-                  </div>
-                ) : null}
+                  </motion.div>
+                </AnimatePresence>
               </div>
-              <span className="build-size-tag">{sizeLook.tag}</span>
             </div>
+            <AnimatePresence>
+              {floats.map((piece) => {
+                const point = orbitPoint(piece.angle, piece.radius)
+                return (
+                  <motion.div
+                    key={piece.key}
+                    className="build-float pointer-events-none absolute"
+                    style={{
+                      left: point.left,
+                      top: point.top,
+                      width: `${piece.size}%`,
+                      height: `${piece.size}%`,
+                    }}
+                    initial={reduce ? false : { opacity: 0, scale: 0.62, x: '-50%', y: '-42%' }}
+                    animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%', rotate: piece.rot }}
+                    exit={reduce ? undefined : { opacity: 0, scale: 0.7, x: '-50%', y: '-58%' }}
+                    transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 22, mass: 0.7 }}
+                  >
+                    <Image src={piece.src} alt="" width={140} height={140} unoptimized className="h-full w-full object-contain" />
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
           </div>
         </div>
         <div className="min-w-0">
@@ -379,13 +338,14 @@ export function BuildPizza() {
             ))}
           </Field>
           <div
-            className="mt-8 rounded-3xl border border-current/10 p-5"
+            className="mt-8 rounded-[1.75rem] border border-current/10 p-5 sm:p-6"
             style={{ background: 'color-mix(in srgb, var(--bg-light) 55%, transparent)' }}
           >
             <p className="eyebrow">Tasting summary</p>
             <p className="mt-3 font-serif text-2xl font-normal leading-snug">{summary.title}</p>
             <p className="mt-2 text-sm leading-relaxed opacity-75">{summary.body}</p>
-            <div className="mt-5 flex flex-wrap items-center gap-4">
+            <p className="mt-5 text-[13px] leading-relaxed tracking-[0.01em] opacity-80">{recipeLine}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-4">
               <p className="font-serif text-3xl">{formatPrice(displayPrice)}</p>
               <button
                 type="button"
@@ -427,8 +387,8 @@ export function BuildPizza() {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <fieldset className="mt-5">
-      <legend className="eyebrow mb-2">{label}</legend>
+    <fieldset className="mt-6 first:mt-0">
+      <legend className="eyebrow mb-2.5">{label}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   )
@@ -449,8 +409,8 @@ function Choice({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'min-h-11 rounded-full border px-3.5 py-2 text-[13px] sm:px-4 sm:text-sm',
-        pressed ? 'btn-accent border-transparent' : 'border-current/20',
+        'min-h-11 rounded-full border px-3.5 py-2 text-[13px] transition-[background,border-color,color,transform] duration-200 sm:px-4 sm:text-sm',
+        pressed ? 'btn-accent border-transparent' : 'border-current/15 hover:border-current/35',
       )}
     >
       {children}
