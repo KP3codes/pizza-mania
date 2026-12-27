@@ -292,7 +292,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-3 pt-[318px] lg:block lg:px-0 lg:pb-0 lg:pt-0">
+      <div className="hero-stack relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[var(--hero-copy-top,318px)] lg:block lg:px-0 lg:pb-0 lg:pt-0">
         <div className="relative z-40 flex flex-1 flex-col gap-3 lg:contents">
           <div
             data-hero-copy
@@ -374,7 +374,7 @@ export function Hero() {
               </button>
             </div>
             <p
-              className="inline-flex min-h-11 max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-current/20 px-3.5 text-[12px] font-medium tracking-wide"
+              className="hero-swipe inline-flex min-h-11 max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-current/20 px-3.5 text-[12px] font-medium tracking-wide"
               style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }}
             >
               <span className="swipe-cue" aria-hidden>
@@ -431,10 +431,10 @@ function TastingCopy({
         {pizza.lines[1]}
       </h1>
       <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
-      <p className="mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: muted }}>
+      <p className="hero-desc mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: muted }}>
         {pizza.description}
       </p>
-      <ul className="mt-3 flex flex-wrap gap-2 lg:mt-4">
+      <ul className="hero-tags mt-3 flex flex-wrap gap-2 lg:mt-4">
         {pizza.onTop.map((item) => (
           <li key={item} className="rounded-full border border-current/15 px-3 py-1 text-[11px] tracking-wide">
             {item}

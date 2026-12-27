@@ -100,7 +100,7 @@ export function Intro({ active, onDone }: Props) {
     <div
       role="region"
       aria-label="Opening sequence"
-      className={cn('fixed inset-0 z-[60] flex flex-col overflow-hidden', leaving && 'pointer-events-none')}
+      className={cn('fixed inset-0 z-[60] flex flex-col overflow-hidden pt-[env(safe-area-inset-top)]', leaving && 'pointer-events-none')}
       style={{
         background: heroWash(theme),
         color: theme.ink,

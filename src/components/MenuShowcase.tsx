@@ -11,12 +11,12 @@ export function MenuShowcase() {
   const { setPizzaId } = useTheme()
 
   return (
-    <section id="menu" data-tone="light" className="menu-canvas overflow-x-clip">
-      <div className="mx-auto max-w-[1380px] px-4 py-16 sm:px-8 sm:py-20 lg:px-12 lg:py-28">
+    <section id="menu" data-tone="light" className="menu-canvas scroll-mt-24 overflow-x-clip">
+      <div className="mx-auto max-w-[1380px] px-4 py-12 sm:px-8 sm:py-20 lg:px-12 lg:py-28">
         <p className="text-[13px] font-medium tracking-[0.04em] text-[#4A3A34]/80">Choose your craving</p>
         <h2 className="mt-3 font-display text-[clamp(4.4rem,16vw,10.5rem)] leading-[0.8] tracking-[-0.02em] text-[#D94B43]">PIZZA.</h2>
 
-        <div className="mt-14 flex flex-col gap-16 lg:mt-20 lg:gap-20">
+        <div className="mt-8 flex flex-col gap-10 lg:mt-20 lg:gap-20">
           {menuCategories.map((category) => (
             <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
               <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
@@ -53,7 +53,7 @@ function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: s
 
   return (
     <article
-      className="group relative flex h-full min-h-[30rem] w-full flex-col overflow-hidden rounded-[20px] bg-[#ECE7E1] p-4 text-left text-[#3A1614] transition-colors duration-300 ease-out hover:bg-[var(--menu-fill)] focus-within:bg-[var(--menu-fill)] min-[390px]:p-5 sm:min-h-[34rem] sm:p-6"
+      className="group relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-[20px] bg-[#ECE7E1] p-4 text-left text-[#3A1614] transition-colors duration-300 ease-out hover:bg-[var(--menu-fill)] focus-within:bg-[var(--menu-fill)] min-[390px]:p-5 sm:min-h-[34rem] sm:p-6"
       style={{ ['--menu-fill' as string]: item.fill }}
     >
       <span
@@ -63,7 +63,7 @@ function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: s
         {item.giant}
       </span>
 
-      <span className="relative z-10 mx-auto block h-56 w-full sm:h-64">
+      <span className="relative z-10 mx-auto block h-40 w-full sm:h-64">
         <span
           aria-hidden
           className="absolute bottom-[5%] left-1/2 h-3 w-[44%] -translate-x-1/2 rounded-full"
@@ -84,7 +84,7 @@ function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: s
           </span>
           <span className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</span>
         </span>
-        <span className="mt-2.5 line-clamp-3 block min-h-[3.85rem] text-[12.5px] leading-relaxed opacity-75">{item.note}</span>
+        <span className="mt-2.5 line-clamp-3 block text-[12.5px] leading-relaxed opacity-75 sm:min-h-[3.85rem]">{item.note}</span>
         <span className="mt-3 flex flex-wrap gap-1.5">
           {item.tags.map((tag) => (
             <span key={tag} className="rounded-full border border-current/15 px-2.5 py-1 text-[11px] tracking-wide">

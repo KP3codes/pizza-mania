@@ -38,14 +38,15 @@ export function Navbar() {
     const bands = new Map<Element, IntersectionObserverEntry>()
 
     const pick = () => {
+      const headerBottom = document.querySelector('header')?.getBoundingClientRect().bottom ?? 64
+      const bar = headerBottom + 2
       let best: Element | null = null
-      let bestArea = Infinity
+      let bestTop = -Infinity
       for (const [node, entry] of bands) {
         if (!entry.isIntersecting) continue
-        const rect = entry.boundingClientRect
-        const area = Math.abs(rect.width * rect.height)
-        if (area < bestArea) {
-          bestArea = area
+        const rect = node.getBoundingClientRect()
+        if (rect.top <= bar + 1 && rect.bottom >= bar - 1 && rect.top >= bestTop) {
+          bestTop = rect.top
           best = node
         }
       }
@@ -192,7 +193,7 @@ export function Navbar() {
         color: onHero ? theme.ink : undefined,
       }}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 lg:px-10 lg:py-3.5">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:px-8 lg:px-10 lg:py-3.5 lg:pt-3.5">
         <a
           href="#hero"
           onClick={(event) => {
@@ -282,7 +283,7 @@ export function Navbar() {
               id="site-menu"
               aria-label="Mobile"
               className={cn(
-                'fixed inset-x-0 bottom-0 top-[4.25rem] z-[60] flex flex-col px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 lg:hidden',
+                'fixed inset-x-0 bottom-0 top-[calc(4.25rem+env(safe-area-inset-top,0px))] z-[60] flex flex-col overflow-y-auto px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 lg:hidden',
                 onDark ? 'text-cream' : 'text-[color:var(--ink)]',
               )}
               style={{ backgroundColor: onDark ? '#140C0A' : '#F5F0E8' }}
@@ -292,7 +293,7 @@ export function Navbar() {
                   <a
                     key={link.id}
                     href={link.href}
-                    className="flex min-h-14 items-center font-serif text-[2rem] leading-none"
+                    className="flex min-h-12 items-center font-serif text-[1.85rem] leading-none"
                     onClick={(event) => {
                       event.preventDefault()
                       go(link.href)

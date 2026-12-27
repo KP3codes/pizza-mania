@@ -33,7 +33,7 @@ export function Finale() {
   }, [])
 
   return (
-    <section ref={sectionRef} id="finale" data-tone="dark" className="relative overflow-hidden bg-[#140C0A] text-[#F5F0E8]">
+    <section ref={sectionRef} id="finale" data-tone="dark" className="relative scroll-mt-24 overflow-hidden bg-[#140C0A] text-[#F5F0E8]">
       <div
         aria-hidden
         className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full opacity-50 blur-3xl"
@@ -44,7 +44,7 @@ export function Finale() {
         className="pointer-events-none absolute -right-16 bottom-24 h-80 w-80 rounded-full opacity-40 blur-3xl"
         style={{ background: 'radial-gradient(circle, var(--bg-deep), transparent 70%)' }}
       />
-      <div className="relative z-10 mx-auto max-w-6xl px-6 pb-8 pt-24 text-center md:px-10 md:pt-28">
+      <div className="relative z-10 mx-auto max-w-6xl px-5 pb-6 pt-14 text-center md:px-10 md:pt-28">
         <p className="eyebrow text-[color:var(--accent)]">Grand Finale</p>
         <h2 className="headline mt-4 text-[clamp(2.4rem,8vw,4.5rem)] md:text-[72px]">
           Different Slice, Different Mania.
@@ -106,7 +106,7 @@ export function Finale() {
             {navLinks.map((link) => (
               <a
                 key={link.id}
-                className="night-link"
+                className="night-link inline-flex min-h-11 items-center"
                 href={link.href}
                 onClick={(event) => {
                   event.preventDefault()
@@ -118,7 +118,7 @@ export function Finale() {
             ))}
           </nav>
         </div>
-        <p className="px-6 pb-8 text-center text-[11px] tracking-wide text-[#F5F0E8]/50 md:px-10 md:text-left">
+        <p className="px-6 pb-[max(2rem,env(safe-area-inset-bottom))] text-center text-[11px] tracking-wide text-[#F5F0E8]/50 md:px-10 md:text-left">
           © {new Date().getFullYear()} Pizza Mania. Wood-fired daily.
         </p>
       </footer>

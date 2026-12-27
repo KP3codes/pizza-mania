@@ -23,10 +23,10 @@ export function PickCravings() {
     <section
       id="cravings"
       data-tone={theme.scheme}
-      className="theme-wash overflow-x-clip"
+      className="theme-wash scroll-mt-24 overflow-x-clip"
       style={{ color: theme.ink, backgroundColor: theme.bg }}
     >
-      <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24 md:px-10">
+      <div className="mx-auto max-w-6xl px-5 py-12 sm:py-24 md:px-10">
         <p className="eyebrow text-accent">Pick your cravings</p>
         <h2 className="headline mt-4 max-w-xl text-[clamp(2.15rem,7.2vw,3.75rem)]">
           Tell us the craving. We will name the pie.

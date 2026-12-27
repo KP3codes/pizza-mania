@@ -99,11 +99,13 @@ export function BuildPizza() {
 
   return (
     <section id="build" data-tone={theme.scheme} className="theme-wash scroll-mt-24" style={{ color: theme.ink, backgroundColor: theme.bg }}>
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 sm:gap-12 sm:px-6 sm:py-24 md:px-10 lg:grid-cols-2 lg:py-28">
-        <div className="min-w-0">
+      <div className="build-layout mx-auto grid max-w-6xl items-center gap-6 px-5 py-12 sm:gap-12 sm:px-6 sm:py-24 md:px-10 lg:grid-cols-2 lg:gap-10 lg:py-28">
+        <div className="build-copy min-w-0">
           <p className="eyebrow text-accent">Build your own pizza</p>
-          <h2 className="headline mt-4 max-w-md text-[clamp(2.35rem,8vw,3.75rem)]">A pie that tells the truth.</h2>
-          <div className="build-studio relative mx-auto mt-8 mb-6 aspect-square w-[min(86vw,460px)]">
+          <h2 className="headline mt-3 max-w-md text-[clamp(2.1rem,8vw,3.75rem)] lg:mt-4">A pie that tells the truth.</h2>
+        </div>
+        <div className="build-studio">
+          <div className="build-pizza-frame relative mx-auto aspect-square w-[min(52vw,196px)] lg:mt-8 lg:mb-6 lg:w-[min(86vw,460px)]">
             <div
               className="build-pizza-stage absolute inset-[2%]"
               style={{ transform: `scale(${sizeLook.scale})` }}
@@ -113,7 +115,7 @@ export function BuildPizza() {
             <span className="build-size-readout">{sizeLook.tag}</span>
           </div>
         </div>
-        <div className="min-w-0">
+        <div className="build-options min-w-0">
           <Field label="Size">
             {SIZES.map((item) => (
               <Choice key={item.id} pressed={size === item.id} onClick={() => setSize(item.id)}>
@@ -186,7 +188,7 @@ export function BuildPizza() {
           </div>
           <button
             type="button"
-            className="mt-4 text-sm underline decoration-current/30 underline-offset-4"
+            className="mt-4 inline-flex min-h-11 items-center text-sm underline decoration-current/30 underline-offset-4"
             onClick={() => {
               setSize('classic')
               setDough(DEFAULTS.dough)
@@ -206,7 +208,7 @@ export function BuildPizza() {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <fieldset className="mt-6 first:mt-0">
+    <fieldset className="mt-4 first:mt-0 lg:mt-6">
       <legend className="eyebrow mb-2.5">{label}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>

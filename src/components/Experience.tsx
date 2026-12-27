@@ -68,7 +68,8 @@ export function Experience() {
     )
     observer.observe(section)
 
-    if (!reduce) {
+    const light = window.matchMedia('(max-width: 1023px), (pointer: coarse)').matches
+    if (!reduce && !light) {
       void (async () => {
         try {
           const THREE = await import('three')
@@ -131,10 +132,12 @@ export function Experience() {
   }, [sectionRef])
 
   return (
-    <section ref={sectionRef} id="experience" data-tone="dark" className="theme-night relative min-h-[100svh] overflow-hidden">
+    <section ref={sectionRef} id="experience" data-tone="dark" className="theme-night relative min-h-0 scroll-mt-24 overflow-hidden lg:min-h-[100svh]">
       <div ref={vantaRef} className="absolute inset-0 z-0 opacity-70" aria-hidden />
-      <FloatingIngredients items={FLOATS} />
-      <div className="relative z-10 mx-auto grid min-h-[100svh] max-w-page items-center gap-10 px-6 py-24 lg:grid-cols-2 lg:px-16">
+      <div className="hidden lg:block">
+        <FloatingIngredients items={FLOATS} />
+      </div>
+      <div className="relative z-10 mx-auto grid min-h-0 max-w-page items-center gap-6 px-5 py-12 lg:min-h-[100svh] lg:grid-cols-2 lg:gap-10 lg:px-16 lg:py-24">
         <div>
           <p className="eyebrow text-[#F5F0E8]/70">The Experience</p>
           <h2 className="headline mt-4 max-w-xl text-[clamp(2.4rem,6vw,4.5rem)]">This is what cravings look like.</h2>
@@ -143,7 +146,7 @@ export function Experience() {
           </p>
           <button
             type="button"
-            className="btn-accent mt-8 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium"
+            className="btn-accent mt-6 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-8"
             onClick={() => openDrawer({ view: 'menu' })}
           >
             Order Now

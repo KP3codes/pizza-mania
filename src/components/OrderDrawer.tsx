@@ -71,7 +71,13 @@ export function OrderDrawer() {
   const [customizeQty, setCustomizeQty] = useState(1)
   const [placing, setPlacing] = useState(false)
   const [footerReady, setFooterReady] = useState(true)
+  const [footerView, setFooterView] = useState(view)
   const checkoutFormId = 'order-checkout-form'
+
+  if (footerView !== view) {
+    setFooterView(view)
+    setFooterReady(false)
+  }
 
   useEffect(() => {
     if (!open) {
@@ -114,10 +120,28 @@ export function OrderDrawer() {
     }
 
     window.addEventListener('keydown', onKey)
+    const viewport = window.visualViewport
+    const panel = panelRef.current
+    const syncViewport = () => {
+      if (!panel || !viewport) return
+      panel.style.height = `${Math.round(viewport.height)}px`
+      panel.style.top = `${Math.round(viewport.offsetTop)}px`
+      panel.style.bottom = 'auto'
+    }
+    syncViewport()
+    viewport?.addEventListener('resize', syncViewport)
+    viewport?.addEventListener('scroll', syncViewport)
     return () => {
       window.cancelAnimationFrame(frame)
       window.clearTimeout(focusTimer)
       window.removeEventListener('keydown', onKey)
+      viewport?.removeEventListener('resize', syncViewport)
+      viewport?.removeEventListener('scroll', syncViewport)
+      if (panel) {
+        panel.style.height = ''
+        panel.style.top = ''
+        panel.style.bottom = ''
+      }
       document.documentElement.classList.remove('order-lock')
       document.documentElement.style.overflow = previous.htmlOverflow
       document.body.style.overflow = previous.overflow
@@ -224,7 +248,16 @@ export function OrderDrawer() {
             </p>
           ) : null}
 
-          <div ref={scrollRef} data-lenis-prevent className="order-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          <div
+            ref={scrollRef}
+            data-lenis-prevent
+            className="order-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 pb-8"
+            onFocusCapture={(event) => {
+              const target = event.target
+              if (!(target instanceof HTMLElement) || !target.matches('input, textarea, select')) return
+              window.setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
+            }}
+          >
             <div key={order.view} className={cn('order-view', dir === 'back' ? 'order-view-back' : 'order-view-fwd')}>
               {order.view === 'menu' ? <MenuView /> : null}
               {order.view === 'customize' ? (
@@ -399,6 +432,7 @@ function StickyFooter({
           type="submit"
           form={checkoutFormId}
           disabled={placing || !footerReady}
+          aria-disabled={placing || !footerReady}
           className={cn('inline-flex min-h-12 w-full items-center justify-center rounded-full px-5 text-sm font-medium', BTN)}
         >
           {placing ? 'Confirming…' : `Place Order · ${formatMoney(total)}`}
@@ -442,6 +476,12 @@ function StickyFooter({
 
 function FloatingBag() {
   const { count, total, open, hydrated, openDrawer } = useOrder()
+  useEffect(() => {
+    document.body.dataset.bag = hydrated && !open && count > 0 ? '1' : '0'
+    return () => {
+      delete document.body.dataset.bag
+    }
+  }, [count, hydrated, open])
   if (!hydrated || open || count < 1) return null
   return (
     <button
@@ -649,7 +689,7 @@ function BagView() {
                       Edit
                     </button>
                   ) : null}
-                  <button type="button" className={cn('ml-auto text-[12px] font-medium', MUTED)} onClick={() => removeItem(item.id)}>
+                  <button type="button" className={cn('ml-auto inline-flex min-h-11 items-center px-2 text-[12px] font-medium', MUTED)} onClick={() => removeItem(item.id)}>
                     Remove
                   </button>
                 </div>
@@ -670,7 +710,7 @@ function BagView() {
             <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', MUTED)}>Goes well with</p>
             <p className="font-serif text-lg leading-none">{suggestion.name}</p>
           </div>
-          <button type="button" className={cn('inline-flex min-h-10 items-center rounded-full px-3.5 text-[12px] font-medium', BTN)} onClick={() => addPairing(suggestion)}>
+          <button type="button" className={cn('inline-flex min-h-11 items-center rounded-full px-3.5 text-[12px] font-medium', BTN)} onClick={() => addPairing(suggestion)}>
             Add · {formatPrice(suggestion.price)}
           </button>
         </div>
@@ -754,7 +794,7 @@ function CheckoutView({ formId, placing, onPlacing }: { formId: string; placing:
 
   return (
     <form id={formId} className="grid gap-5 pb-2" onSubmit={submit} noValidate>
-      <button type="button" onClick={() => setView('bag')} className={cn('inline-flex min-h-10 items-center self-start text-[13px] font-medium', MUTED)}>
+      <button type="button" onClick={() => setView('bag')} className={cn('inline-flex min-h-11 items-center self-start text-[13px] font-medium', MUTED)}>
         ← Back to bag
       </button>
       <fieldset>

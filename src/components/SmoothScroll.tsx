@@ -30,7 +30,9 @@ function bindScrollPause() {
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unpause = bindScrollPause()
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const coarse = window.matchMedia('(pointer: coarse)').matches
+    const narrow = window.matchMedia('(max-width: 1023px)').matches
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || coarse || narrow) {
       registerLenis(null)
       return () => unpause()
     }
