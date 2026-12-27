@@ -8,6 +8,7 @@ import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import { pizzas, type Pizza } from '@/lib/menu'
 import { heroWash, heroWordSize, themeFor } from '@/lib/theme'
+import { scrollToSelector } from '@/lib/scroll'
 import { cn } from '@/lib/cn'
 
 const SPIN_MS = 740
@@ -218,6 +219,14 @@ export function Hero() {
 
       <div
         aria-hidden
+        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full lg:top-[44%]"
+        style={{
+          background: `radial-gradient(circle, ${theme.bgLight} 0%, ${theme.bg} 48%, transparent 72%)`,
+        }}
+      />
+
+      <div
+        aria-hidden
         className="hero-word pointer-events-none select-none"
         style={{
           color: theme.word,
@@ -283,22 +292,30 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-[min(62vw,268px)] pt-2 lg:block lg:px-0 lg:pb-0 lg:pt-0">
-        <div className="relative z-40 mt-auto flex flex-col gap-3 lg:contents">
-          <div className="relative order-3 w-full max-w-md lg:absolute lg:left-[4.5vw] lg:top-[16vh] lg:order-none lg:w-[min(300px,24vw)] xl:left-[5vw] xl:w-[320px]">
+      <div className="relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-3 pt-[318px] lg:block lg:px-0 lg:pb-0 lg:pt-0">
+        <div className="relative z-40 flex flex-1 flex-col gap-3 lg:contents">
+          <div
+            data-hero-copy
+            className="relative order-2 w-full max-w-md lg:absolute lg:bottom-[5.5vh] lg:left-[4.5vw] lg:order-none lg:w-[min(330px,26vw)] xl:left-[5vw]"
+          >
             {outgoing ? (
               <div key={`copy-out-${outgoing.gen}`} className="hero-copy-out absolute inset-0" aria-hidden inert={true}>
                 <TastingCopy pizza={outgoing.pizza} muted={themeFor(outgoing.pizza).muted} />
               </div>
             ) : null}
             <div key={`copy-in-${pizza.id}`} className={outgoing ? 'hero-copy-in' : undefined}>
-              <TastingCopy pizza={pizza} muted={theme.muted} onOrder={() => openDrawer({ pizzaId: pizza.id })} />
+              <TastingCopy
+                pizza={pizza}
+                muted={theme.muted}
+                onExplore={() => scrollToSelector('#menu')}
+                onOrder={() => openDrawer({ pizzaId: pizza.id })}
+              />
             </div>
           </div>
 
           <div
             data-hero-controls
-            className="order-2 flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(1.25rem,3vw)] lg:top-[32%] lg:order-none lg:w-[min(240px,22vw)] lg:-translate-y-1/2 lg:gap-4"
+            className="order-3 mt-auto flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(2.4rem,3.2vw)] lg:top-1/2 lg:order-none lg:mt-0 lg:w-[min(248px,22vw)] lg:-translate-y-1/2 lg:gap-3"
           >
             <div
               className="flex rounded-full p-1"
@@ -336,17 +353,51 @@ export function Hero() {
                 style={{ width: `${((index + 1) / pizzas.length) * 100}%` }}
               />
             </div>
-            <div
-              className="inline-flex min-h-11 max-w-full items-center overflow-hidden rounded-full border border-current/20 text-[12.5px] font-medium tracking-wide"
-              style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }}
-            >
-              <button type="button" className="px-3 py-2" aria-label="Previous pizza" onClick={() => step(-1)}>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Previous pizza"
+                onClick={() => step(-1)}
+                className="grid h-11 w-11 place-items-center rounded-full border border-current/20"
+                style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.55)' }}
+              >
                 ←
               </button>
-              <span className="swipe-cue px-1">Swipe to explore pizzas</span>
-              <button type="button" className="px-3 py-2" aria-label="Next pizza" onClick={() => step(1)}>
+              <button
+                type="button"
+                aria-label="Next pizza"
+                onClick={() => step(1)}
+                className="grid h-11 w-11 place-items-center rounded-full border border-current/20"
+                style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.55)' }}
+              >
                 →
               </button>
+            </div>
+            <p
+              className="inline-flex min-h-11 max-w-full items-center gap-2 whitespace-nowrap rounded-full border border-current/20 px-3.5 text-[12px] font-medium tracking-wide"
+              style={{ background: onDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)' }}
+            >
+              <span className="swipe-cue" aria-hidden>
+                →
+              </span>
+              Swipe to explore pizzas
+              <span aria-hidden>→</span>
+            </p>
+            <div className="hidden items-center gap-1.5 lg:flex">
+              {pizzas.map((item, itemIndex) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.name}
+                  onClick={() => void go(itemIndex, itemIndex >= index ? 1 : -1)}
+                  className={cn(
+                    'h-9 w-9 overflow-hidden rounded-full ring-2 transition-[box-shadow] duration-300',
+                    itemIndex === index ? 'ring-[color:var(--accent)]' : 'ring-current/20',
+                  )}
+                >
+                  <Image src={item.image} alt="" width={80} height={80} unoptimized className="h-full w-full object-cover" />
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -363,16 +414,18 @@ function TastingCopy({
   pizza,
   muted,
   onOrder,
+  onExplore,
 }: {
   pizza: Pizza
   muted: string
   onOrder?: () => void
+  onExplore?: () => void
 }) {
   const collectionLabel = pizza.collection === 'classic' ? 'Classic & Fresh' : 'Bold & Smoky'
   return (
     <>
       <p className="text-[13px] font-medium opacity-70">{collectionLabel}</p>
-      <h1 className="mt-1.5 font-serif text-[clamp(1.7rem,6.4vw,3.4rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2">
+      <h1 className="mt-1 font-serif text-[clamp(1.85rem,7vw,3.5rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2 lg:text-[58px]">
         {pizza.lines[0]}
         <br />
         {pizza.lines[1]}
@@ -389,16 +442,25 @@ function TastingCopy({
         ))}
       </ul>
       {onOrder ? (
-        <button
-          type="button"
-          onClick={onOrder}
-          className="btn-accent mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6"
-        >
-          Order Pizza
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-5">
+          <button
+            type="button"
+            onClick={onExplore}
+            className="btn-accent inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium"
+          >
+            Explore Menu
+          </button>
+          <button
+            type="button"
+            onClick={onOrder}
+            className="inline-flex min-h-11 items-center rounded-full border border-current/20 px-5 py-2.5 text-[13px] font-medium"
+          >
+            Order Now
+          </button>
+        </div>
       ) : (
         <span className="btn-accent mt-3 inline-flex min-h-11 items-center rounded-full px-5 py-2.5 text-[13px] font-medium lg:mt-6">
-          Order Pizza
+          Explore Menu
         </span>
       )}
     </>

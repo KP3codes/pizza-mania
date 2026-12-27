@@ -21,7 +21,7 @@ export function MenuShowcase() {
             <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
               <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
                 <h3 className="font-display text-2xl uppercase tracking-wide text-[#3A1614] sm:text-3xl lg:text-4xl">{category.title}</h3>
-                <p className="max-w-md text-left text-[13px] leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
+                <p className="max-w-md text-left font-serif text-[13px] italic leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
               </div>
               <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
                 {pizzas

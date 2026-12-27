@@ -167,7 +167,7 @@ export function Intro({ active, onDone }: Props) {
       <button
         type="button"
         onClick={() => finish(false)}
-        className="absolute bottom-[min(54vw,15.5rem)] right-[max(1.25rem,env(safe-area-inset-right))] z-40 min-h-11 rounded-full border border-current/20 bg-white/80 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em] lg:bottom-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-40 min-h-11 rounded-full border border-current/20 bg-white/80 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.14em]"
       >
         Skip intro
       </button>

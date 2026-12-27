@@ -158,12 +158,12 @@ img {
 .hero-stage {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  top: 23%;
   z-index: 20;
-  width: min(115vw, 480px);
-  height: min(115vw, 480px);
+  width: min(58vw, 228px);
+  height: min(58vw, 228px);
   overflow: visible;
-  transform: translate(-50%, 48%);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
@@ -172,15 +172,18 @@ img {
 }
 
 .hero-word {
-  position: relative;
-  z-index: 10;
-  margin: 4.9rem auto 0.35rem;
+  position: absolute;
+  left: 50%;
+  top: 23%;
+  z-index: 8;
+  margin: 0;
   text-align: center;
+  transform: translate(-50%, -50%);
 }
 
 @media (max-width: 1023px) {
   .hero-word .giant-word {
-    font-size: clamp(2.6rem, 13vw, 3.6rem);
+    font-size: var(--word-size, clamp(3.5rem, 17.5vw, 5.4rem));
   }
 }
 
@@ -284,8 +287,9 @@ img {
 
 @media (min-width: 1024px) {
   .hero-stage {
-    width: clamp(540px, 56vw, 840px);
-    height: clamp(540px, 56vw, 840px);
+    top: 44%;
+    width: clamp(380px, 34vw, 500px);
+    height: clamp(380px, 34vw, 500px);
   }
 
   .hero-word .giant-word {
@@ -295,7 +299,7 @@ img {
   .hero-word {
     position: absolute;
     left: 50%;
-    top: 47%;
+    top: 44%;
     margin: 0;
     transform: translate(-50%, -50%);
   }
