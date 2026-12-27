@@ -1,12 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import Image from 'next/image'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useOrder } from '@/components/OrderProvider'
+import { PizzaArt } from '@/components/PizzaArt'
 import { useTheme } from '@/components/ThemeProvider'
-import { formatPrice, ingredientSrc } from '@/lib/menu'
-import { EASE } from '@/lib/motion'
+import { formatPrice } from '@/lib/menu'
 import { SIZES, type SizeId } from '@/lib/order'
 import { cn } from '@/lib/cn'
 
@@ -54,136 +52,24 @@ const DEFAULTS = {
   finish: 'fired' as Finish,
 }
 
-const SIZE_LOOK: Record<SizeId, { scale: number; tag: string; ring: number }> = {
-  personal: { scale: 0.84, tag: '10"', ring: 0.98 },
-  classic: { scale: 0.94, tag: '12"', ring: 1.05 },
-  large: { scale: 1.04, tag: '16"', ring: 1.12 },
-}
-
-const DOUGH_LOOK: Record<
-  Dough,
-  { warmth: string; ambient: string; contact: string; contactWidth: string; bump: number }
-> = {
-  thin: {
-    warmth: 'saturate(1.02) contrast(1.03)',
-    ambient: 'drop-shadow(0 8px 10px rgba(28, 16, 12, 0.16))',
-    contact: 'rgba(24, 14, 10, 0.28)',
-    contactWidth: '46%',
-    bump: 0.99,
-  },
-  classic: {
-    warmth: 'saturate(1.03)',
-    ambient: 'drop-shadow(0 18px 22px rgba(28, 16, 12, 0.2))',
-    contact: 'rgba(24, 14, 10, 0.24)',
-    contactWidth: '54%',
-    bump: 1,
-  },
-  thick: {
-    warmth: 'sepia(0.06) saturate(1.05) brightness(1.015)',
-    ambient: 'drop-shadow(0 26px 28px rgba(28, 16, 12, 0.24))',
-    contact: 'rgba(24, 14, 10, 0.26)',
-    contactWidth: '60%',
-    bump: 1.02,
-  },
-}
-
-const FINISH_LOOK: Record<Finish, { glow: string; tune: string }> = {
-  mild: {
-    glow: 'radial-gradient(circle, rgba(232, 186, 112, 0.62) 0%, rgba(232, 186, 112, 0.2) 46%, transparent 72%)',
-    tune: 'brightness(1.02) contrast(0.99)',
-  },
-  fired: {
-    glow: 'radial-gradient(circle, rgba(214, 132, 58, 0.66) 0%, rgba(176, 86, 36, 0.22) 48%, transparent 74%)',
-    tune: 'contrast(1.03) saturate(1.03)',
-  },
-  inferno: {
-    glow: 'radial-gradient(circle, rgba(168, 52, 32, 0.78) 0%, rgba(122, 36, 24, 0.32) 52%, transparent 78%)',
-    tune: 'contrast(1.05) saturate(1.04)',
-  },
-}
-
-type OrbitPiece = {
-  key: string
-  src: string
-  angle: number
-  radius: number
-  size: number
-  rot: number
-}
-
-const ORBIT: Record<Topping, OrbitPiece[]> = {
-  pepperoni: [
-    { key: 'pepperoni-a', src: ingredientSrc.pepperoni, angle: 8, radius: 48.6, size: 11.5, rot: -14 },
-    { key: 'pepperoni-b', src: ingredientSrc.pepperoni, angle: 204, radius: 49.1, size: 10.2, rot: 16 },
-  ],
-  basil: [
-    { key: 'basil-a', src: ingredientSrc['basil-1'], angle: 38, radius: 48.9, size: 12.4, rot: -22 },
-    { key: 'basil-b', src: ingredientSrc['basil-2'], angle: 218, radius: 48.4, size: 11.2, rot: 18 },
-  ],
-  chili: [
-    { key: 'chili-a', src: ingredientSrc.chili, angle: 68, radius: 48.8, size: 13.2, rot: 28 },
-    { key: 'chili-b', src: ingredientSrc.chili, angle: 248, radius: 49.2, size: 11.6, rot: -32 },
-  ],
-  mushroom: [
-    { key: 'mushroom-a', src: ingredientSrc.mushroom, angle: 98, radius: 48.7, size: 12.6, rot: -8 },
-    { key: 'mushroom-b', src: ingredientSrc.mushroom, angle: 278, radius: 49, size: 11.4, rot: 12 },
-  ],
-  olive: [
-    { key: 'olive-a', src: ingredientSrc.olive, angle: 128, radius: 48.3, size: 8.6, rot: 10 },
-    { key: 'olive-b', src: ingredientSrc.olive, angle: 308, radius: 49, size: 7.8, rot: -18 },
-  ],
-  tomato: [
-    { key: 'tomato-a', src: ingredientSrc['tomato-slice'], angle: 146, radius: 48.8, size: 11.8, rot: 8 },
-    { key: 'tomato-b', src: ingredientSrc['tomato-slice'], angle: 338, radius: 49.2, size: 10.6, rot: -10 },
-  ],
-}
-
-const CUSTOM_BASES = SAUCES.flatMap((sauce) => CHEESES.map((cheese) => customBase(sauce.id, cheese.id)))
-const ORBIT_SRCS = Object.values(ORBIT).flatMap((pieces) => pieces.map((piece) => piece.src))
-
-function customBase(sauce: Sauce, cheese: Cheese) {
-  return `/assets/v2/custom/custom-${sauce}-${cheese}.webp`
-}
-
-function orbitPoint(angle: number, radius: number) {
-  const rad = ((angle - 90) * Math.PI) / 180
-  return {
-    left: `${50 + Math.cos(rad) * radius}%`,
-    top: `${50 + Math.sin(rad) * radius}%`,
-  }
+const SIZE_SCALE: Record<SizeId, { scale: number; tag: string }> = {
+  personal: { scale: 0.84, tag: '10"' },
+  classic: { scale: 0.94, tag: '12"' },
+  large: { scale: 1.04, tag: '16"' },
 }
 
 export function BuildPizza() {
   const { theme } = useTheme()
   const { addCustom, openDrawer } = useOrder()
-  const reduce = useReducedMotion()
   const [size, setSize] = useState<SizeId>('classic')
   const [dough, setDough] = useState<Dough>(DEFAULTS.dough)
   const [sauce, setSauce] = useState<Sauce>(DEFAULTS.sauce)
   const [cheese, setCheese] = useState<Cheese>(DEFAULTS.cheese)
   const [toppings, setToppings] = useState<Topping[]>(DEFAULTS.toppings)
   const [finish, setFinish] = useState<Finish>(DEFAULTS.finish)
-  const spinDir = useRef<1 | -1>(1)
-  const prevBase = useRef(customBase(DEFAULTS.sauce, DEFAULTS.cheese))
 
-  const baseSrc = customBase(sauce, cheese)
-  if (prevBase.current !== baseSrc) {
-    spinDir.current = spinDir.current === 1 ? -1 : 1
-    prevBase.current = baseSrc
-  }
   const sauceMeta = SAUCES.find((item) => item.id === sauce) ?? SAUCES[0]
-  const sizeLook = SIZE_LOOK[size]
-  const doughLook = DOUGH_LOOK[dough]
-  const finishLook = FINISH_LOOK[finish]
-  const stageScale = sizeLook.scale * doughLook.bump
-  const pizzaFilter = `${doughLook.warmth} ${finishLook.tune} ${doughLook.ambient}`
-
-  useEffect(() => {
-    ;[...CUSTOM_BASES, ...ORBIT_SRCS].forEach((src) => {
-      const img = new window.Image()
-      img.src = src
-    })
-  }, [])
+  const sizeLook = SIZE_SCALE[size]
 
   const price = useMemo(() => {
     const doughPrice = DOUGHS.find((item) => item.id === dough)?.price ?? 0
@@ -207,8 +93,6 @@ export function BuildPizza() {
     return `${sizeLabel} · ${doughLabel} · ${sauceMeta.label} · ${cheeseLabel} · ${toppingLabel} · ${finishLabel}`
   }, [cheese, dough, finish, sauceMeta.label, size, toppings])
 
-  const floats = useMemo(() => toppings.flatMap((id) => ORBIT[id]), [toppings])
-
   const toggleTopping = (id: Topping) => {
     setToppings((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
   }
@@ -219,79 +103,14 @@ export function BuildPizza() {
         <div className="min-w-0">
           <p className="eyebrow text-accent">Build your own pizza</p>
           <h2 className="headline mt-4 max-w-md text-[clamp(2.35rem,8vw,3.75rem)]">A pie that tells the truth.</h2>
-          <div className="build-studio relative mx-auto mt-8 mb-6 aspect-square w-full max-w-[560px] overflow-visible">
+          <div className="build-studio relative mx-auto mt-8 mb-6 aspect-square w-[min(86vw,460px)]">
             <div
-              aria-hidden
-              className="build-glow pointer-events-none absolute left-1/2 top-1/2 h-[92%] w-[92%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{ background: finishLook.glow }}
-            />
-            <div
-              className="build-pizza-stage absolute left-1/2 top-1/2 aspect-square w-[min(68vw,450px)] -translate-x-1/2 -translate-y-1/2 lg:w-[min(84vw,450px)]"
-              style={{ transform: `translate(-50%, -50%) scale(${stageScale})` }}
+              className="build-pizza-stage absolute inset-[2%]"
+              style={{ transform: `scale(${sizeLook.scale})` }}
             >
-              <div
-                aria-hidden
-                className="absolute bottom-[2%] left-1/2 h-5 -translate-x-1/2 transition-[width,background] duration-300"
-                style={{
-                  width: doughLook.contactWidth,
-                  background: `radial-gradient(ellipse at center, ${doughLook.contact} 0, transparent 74%)`,
-                }}
-              />
-              <div
-                className="build-ring pointer-events-none absolute left-1/2 top-1/2 rounded-full"
-                style={{
-                  width: `${sizeLook.ring * 100}%`,
-                  height: `${sizeLook.ring * 100}%`,
-                  transform: 'translate(-50%, -50%)',
-                }}
-              >
-                <span className="build-ring-label">{sizeLook.tag}</span>
-              </div>
-              <div className="absolute inset-0" style={{ filter: pizzaFilter }}>
-                <AnimatePresence initial={false} mode="sync">
-                  <motion.div
-                    key={baseSrc}
-                    className="absolute inset-0"
-                    initial={reduce ? false : { opacity: 0, rotate: spinDir.current * 22 }}
-                    animate={{ opacity: 1, rotate: 0 }}
-                    exit={reduce ? undefined : { opacity: 0, rotate: spinDir.current * -22 }}
-                    transition={{ duration: 0.55, ease: EASE }}
-                  >
-                    <Image
-                      src={baseSrc}
-                      alt={`${sauce} sauce with ${cheese} cheese`}
-                      width={900}
-                      height={900}
-                      unoptimized
-                      className="h-full w-full object-contain"
-                    />
-                  </motion.div>
-                </AnimatePresence>
-              </div>
+              <PizzaArt dough={dough} sauce={sauce} cheese={cheese} toppings={toppings} finish={finish} />
             </div>
-            <AnimatePresence>
-              {floats.map((piece) => {
-                const point = orbitPoint(piece.angle, piece.radius)
-                return (
-                  <motion.div
-                    key={piece.key}
-                    className="build-float pointer-events-none absolute"
-                    style={{
-                      left: point.left,
-                      top: point.top,
-                      width: `${piece.size}%`,
-                      height: `${piece.size}%`,
-                    }}
-                    initial={reduce ? false : { opacity: 0, scale: 0.62, x: '-50%', y: '-42%' }}
-                    animate={{ opacity: 1, scale: 1, x: '-50%', y: '-50%', rotate: piece.rot }}
-                    exit={reduce ? undefined : { opacity: 0, scale: 0.7, x: '-50%', y: '-58%' }}
-                    transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 22, mass: 0.7 }}
-                  >
-                    <Image src={piece.src} alt="" width={140} height={140} unoptimized className="h-full w-full object-contain" />
-                  </motion.div>
-                )
-              })}
-            </AnimatePresence>
+            <span className="build-size-readout">{sizeLook.tag}</span>
           </div>
         </div>
         <div className="min-w-0">
@@ -354,7 +173,7 @@ export function BuildPizza() {
                   addCustom({
                     name: 'Custom pizza',
                     price,
-                    image: baseSrc,
+                    image: `/assets/v2/custom/custom-${sauce}-${cheese}.webp`,
                     summary: `${summary.title} ${summary.body}`,
                     size,
                   })
