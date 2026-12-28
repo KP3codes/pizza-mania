@@ -219,7 +219,7 @@ export function Hero() {
 
       <div
         aria-hidden
-        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full max-lg:top-auto max-lg:bottom-[-18%] max-lg:translate-y-0 lg:top-auto lg:bottom-[-24%] lg:translate-y-0"
+        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full max-lg:top-auto max-lg:bottom-[-18%] max-lg:translate-y-0 lg:top-auto lg:bottom-[-32%] lg:translate-y-0"
         style={{
           background: `radial-gradient(circle, ${theme.bgLight} 0%, ${theme.bg} 48%, transparent 72%)`,
         }}
@@ -430,7 +430,7 @@ function TastingCopy({
         <br />
         {pizza.lines[1]}
       </h1>
-      <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
+      <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-2.5">{pizza.eyebrow}</p>
       <p className="hero-desc mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-2.5" style={{ color: muted }}>
         {pizza.description}
       </p>
@@ -442,7 +442,7 @@ function TastingCopy({
         ))}
       </ul>
       {onOrder ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-4">
+        <div className="hero-actions mt-3 flex flex-wrap items-center gap-2 lg:mt-4">
           <button
             type="button"
             onClick={onExplore}
