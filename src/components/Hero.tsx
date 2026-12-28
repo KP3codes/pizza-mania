@@ -219,7 +219,7 @@ export function Hero() {
 
       <div
         aria-hidden
-        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full lg:top-[44%]"
+        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full max-lg:top-auto max-lg:bottom-[-18%] max-lg:translate-y-0 lg:top-[44%]"
         style={{
           background: `radial-gradient(circle, ${theme.bgLight} 0%, ${theme.bg} 48%, transparent 72%)`,
         }}
@@ -292,11 +292,11 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="hero-stack relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[var(--hero-copy-top,318px)] lg:block lg:px-0 lg:pb-0 lg:pt-0">
+      <div className="hero-stack relative z-40 flex min-h-0 flex-1 flex-col px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 lg:block lg:px-0 lg:pb-0 lg:pt-0">
         <div className="relative z-40 flex flex-1 flex-col gap-3 lg:contents">
           <div
             data-hero-copy
-            className="relative order-2 w-full max-w-md lg:absolute lg:bottom-[5.5vh] lg:left-[4.5vw] lg:order-none lg:w-[min(330px,26vw)] xl:left-[5vw]"
+            className="relative order-3 w-full max-w-md lg:absolute lg:bottom-[5.5vh] lg:left-[4.5vw] lg:order-none lg:w-[min(330px,26vw)] xl:left-[5vw]"
           >
             {outgoing ? (
               <div key={`copy-out-${outgoing.gen}`} className="hero-copy-out absolute inset-0" aria-hidden inert={true}>
@@ -315,7 +315,7 @@ export function Hero() {
 
           <div
             data-hero-controls
-            className="order-3 mt-auto flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(2.4rem,3.2vw)] lg:top-1/2 lg:order-none lg:mt-0 lg:w-[min(248px,22vw)] lg:-translate-y-1/2 lg:gap-3"
+            className="order-2 flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(2.4rem,3.2vw)] lg:top-1/2 lg:order-none lg:mt-0 lg:w-[min(248px,22vw)] lg:-translate-y-1/2 lg:gap-3"
           >
             <div
               className="flex rounded-full p-1"

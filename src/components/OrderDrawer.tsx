@@ -2,7 +2,8 @@
 
 import Image from 'next/image'
 import { useOrder } from '@/components/OrderProvider'
-import { pizzas, formatPrice } from '@/lib/menu'
+import { ExtraArt } from '@/components/ExtraArt'
+import { pairingById, pairings, pizzas, formatPrice, type DietTag, type Pairing } from '@/lib/menu'
 import {
   CRUSTS,
   EXTRAS,
@@ -27,6 +28,7 @@ import {
   type CheckoutDetails,
   type ExtraId,
   type Fulfillment,
+  type DietFilter,
   type MenuFilter,
   type OrderView,
   type PaymentMethod,
@@ -242,12 +244,6 @@ export function OrderDrawer() {
             {order.view !== 'confirm' && order.view !== 'orders' ? <StepBar /> : null}
           </div>
 
-          {order.notice ? (
-            <p className={cn('order-notice mx-5 mt-3 inline-flex max-w-[calc(100%-2.5rem)] items-center gap-2 self-start rounded-full px-3.5 py-1.5 text-[12px] font-medium', BTN)} role="status">
-              {order.notice}
-            </p>
-          ) : null}
-
           <div
             ref={scrollRef}
             data-lenis-prevent
@@ -258,6 +254,11 @@ export function OrderDrawer() {
               window.setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
             }}
           >
+            {order.notice ? (
+              <p className={cn('order-notice mb-3 inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium', BTN)} role="status">
+                {order.notice}
+              </p>
+            ) : null}
             <div key={order.view} className={cn('order-view', dir === 'back' ? 'order-view-back' : 'order-view-fwd')}>
               {order.view === 'menu' ? <MenuView /> : null}
               {order.view === 'customize' ? (
@@ -497,23 +498,36 @@ function FloatingBag() {
   )
 }
 
+function matchesDiet(diet: readonly DietTag[], filter: DietFilter) {
+  if (filter === 'veg') return diet.includes('Veg')
+  if (filter === 'spicy') return diet.includes('Spicy')
+  return true
+}
+
 function MenuView() {
   const { items } = useOrder()
   const [filter, setFilter] = useState<MenuFilter>('all')
-  const visible = pizzas.filter((pizza) => filter === 'all' || pizza.collection === filter)
+  const [diet, setDiet] = useState<DietFilter>('all')
+  const showPizzas = filter === 'all' || filter === 'classic' || filter === 'bold'
+  const visiblePizzas = pizzas.filter((pizza) => (filter === 'all' || pizza.collection === filter) && matchesDiet(pizza.diet, diet))
+  const visibleExtras = pairings.filter((item) => (filter === 'all' || item.kind === filter) && matchesDiet(item.diet, diet))
 
   return (
     <div className="grid gap-4 pb-4">
       <LiveBanner />
       <p className={cn('text-sm leading-relaxed', MUTED)}>
-        {items.length === 0 ? 'Choose a pie. Tap a row to customize, or add it as it is.' : 'Add another pizza, then open the bag when you are ready.'}
+        {items.length === 0 ? 'Choose a pie, side, dip, or drink. Tap a pizza to customize, or add it as it is.' : 'Add another item, then open the bag when you are ready.'}
       </p>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu filter">
+      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Menu filter">
         {(
           [
             ['all', 'All'],
-            ['classic', 'Classic & Fresh'],
-            ['bold', 'Bold & Smoky'],
+            ['classic', 'Classic'],
+            ['bold', 'Bold'],
+            ['side', 'Sides'],
+            ['dip', 'Dips'],
+            ['drink', 'Drinks'],
+            ['sweet', 'Sweets'],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -522,19 +536,76 @@ function MenuView() {
             role="tab"
             aria-selected={filter === id}
             onClick={() => setFilter(id)}
-            className={cn('min-h-11 rounded-full px-4 text-[13px] font-medium', filter === id ? CHIP_ON : CHIP)}
+            className={cn('min-h-11 shrink-0 rounded-full px-4 text-[13px] font-medium', filter === id ? CHIP_ON : CHIP)}
           >
             {label}
           </button>
         ))}
       </div>
-      <ul className="grid gap-3">
-        {visible.map((pizza) => (
-          <li key={pizza.id}>
-            <MenuPizza pizza={pizza} />
-          </li>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Dietary filters">
+        {(
+          [
+            ['all', 'All'],
+            ['veg', 'Veg'],
+            ['spicy', 'Spicy'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={diet === id}
+            onClick={() => setDiet(id)}
+            className={cn('min-h-11 rounded-full px-4 text-[13px] font-medium', diet === id ? CHIP_ON : CHIP)}
+          >
+            {label}
+          </button>
         ))}
-      </ul>
+      </div>
+      {showPizzas ? (
+        <ul className="grid gap-3">
+          {visiblePizzas.map((pizza) => (
+            <li key={pizza.id}>
+              <MenuPizza pizza={pizza} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {visibleExtras.length ? (
+        <ul className="grid gap-3">
+          {visibleExtras.map((item) => (
+            <li key={item.id}>
+              <MenuExtra item={item} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  )
+}
+
+function MenuExtra({ item }: { item: Pairing }) {
+  const { addPairing } = useOrder()
+  return (
+    <div className={cn('flex items-center gap-3 rounded-[22px] p-2.5', CARD)}>
+      <span className="block h-[4.75rem] w-[4.75rem] shrink-0 overflow-hidden rounded-2xl">
+        <ExtraArt art={item.art} className="h-full w-full" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="font-medium leading-tight">{item.name}</p>
+          <p className="tabular-nums">{formatPrice(item.price)}</p>
+        </div>
+        <p className={cn('mt-1 text-[12px] leading-snug', MUTED)}>{item.note}</p>
+        <p className={cn('mt-1 text-[11px]', MUTED)}>{item.diet.join(' · ')}</p>
+      </div>
+      <button
+        type="button"
+        aria-label={`Add ${item.name}`}
+        onClick={() => addPairing(item)}
+        className={cn('inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg', BTN)}
+      >
+        +
+      </button>
     </div>
   )
 }
@@ -554,6 +625,7 @@ function MenuPizza({ pizza }: { pizza: (typeof pizzas)[number] }) {
             <span className="shrink-0 text-sm tabular-nums">{formatPrice(pizza.price)}</span>
           </span>
           <span className={cn('mt-1.5 block text-[12.5px] leading-snug', MUTED)}>{pizza.tagline}</span>
+          <span className={cn('mt-1 block text-[11px]', MUTED)}>{pizza.diet.join(' · ')}</span>
         </span>
       </button>
       <button
@@ -655,8 +727,9 @@ function CustomizeView({
 }
 
 function BagView() {
-  const { items, setView, setQuantity, removeItem, openEditItem, addPairing, subtotal, tax, total } = useOrder()
+  const { items, setView, setQuantity, removeItem, openEditItem, addPairing, subtotal, tax, total, comboDiscount, promoDiscount, promoCode, makeCombo } = useOrder()
   const suggestion = suggestedPairing(items)
+  const comboReady = items.some((item) => !item.pairing)
 
   if (!items.length) {
     return (
@@ -675,13 +748,13 @@ function BagView() {
         {items.map((item) => (
           <li key={item.id} className={cn('rounded-[22px] p-3', CARD)}>
             <div className="flex gap-3">
-              <PizzaThumb src={item.image} />
+              <PizzaThumb src={item.image} art={pairingById(item.pizzaId)?.art} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-tight">{item.name}</p>
                   <p className="tabular-nums">{formatMoney(lineTotal(item))}</p>
                 </div>
-                <p className={cn('mt-1 text-[12px] leading-snug', MUTED)}>{item.pairing ? 'Side' : item.summary ?? optionSummary(item.options)}</p>
+                <p className={cn('mt-1 text-[12px] leading-snug', MUTED)}>{item.pairing ? pairingById(item.pizzaId)?.kind ?? 'Extra' : item.summary ?? optionSummary(item.options)}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <QtyStepper value={item.quantity} label={item.name} onChange={(next) => setQuantity(item.id, next)} />
                   {!item.pairing ? (
@@ -703,9 +776,19 @@ function BagView() {
         Add another pizza
       </button>
 
+      {comboReady && comboDiscount === 0 ? (
+        <div className={cn('mt-4 rounded-[20px] p-3', CARD)}>
+          <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', MUTED)}>Combo deal</p>
+          <p className="mt-1 font-serif text-lg leading-tight">Pizza + drink + dip saves $3.</p>
+          <button type="button" className={cn('mt-3 inline-flex min-h-11 items-center rounded-full px-4 text-[13px] font-medium', BTN)} onClick={makeCombo}>
+            Make it a Combo
+          </button>
+        </div>
+      ) : null}
+
       {suggestion ? (
         <div className={cn('mt-4 flex items-center gap-3 rounded-[20px] p-2.5', CARD)}>
-          <PizzaThumb src={suggestion.image} compact />
+          <PizzaThumb src={suggestion.image} art={suggestion.art} compact />
           <div className="min-w-0 flex-1">
             <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', MUTED)}>Goes well with</p>
             <p className="font-serif text-lg leading-none">{suggestion.name}</p>
@@ -716,11 +799,25 @@ function BagView() {
         </div>
       ) : null}
 
+      <PromoBox />
+
       <dl className="order-chrome mt-6 grid gap-2 border-t pt-4 text-sm">
         <div className="flex justify-between">
           <dt>Subtotal</dt>
           <dd className="tabular-nums">{formatMoney(subtotal)}</dd>
         </div>
+        {comboDiscount > 0 ? (
+          <div className="flex justify-between">
+            <dt>Combo deal</dt>
+            <dd className="tabular-nums">−{formatMoney(comboDiscount)}</dd>
+          </div>
+        ) : null}
+        {promoDiscount > 0 ? (
+          <div className="flex justify-between">
+            <dt>Promo {promoCode}</dt>
+            <dd className="tabular-nums">−{formatMoney(promoDiscount)}</dd>
+          </div>
+        ) : null}
         <div className={cn('flex justify-between', MUTED)}>
           <dt>Estimated tax</dt>
           <dd className="tabular-nums">{formatMoney(tax)}</dd>
@@ -734,8 +831,48 @@ function BagView() {
   )
 }
 
+function PromoBox() {
+  const { promoCode, applyPromo, clearPromo } = useOrder()
+  const [draft, setDraft] = useState(promoCode ?? '')
+
+  return (
+    <div className="mt-5">
+      <p className={cn('text-[11px] font-semibold uppercase tracking-[0.16em]', MUTED)}>Promo code</p>
+      <div className="mt-2 flex gap-2">
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          className="order-input min-h-11 flex-1"
+          placeholder="MANIA10"
+          aria-label="Promo code"
+          autoCapitalize="characters"
+        />
+        <button
+          type="button"
+          className={cn('inline-flex min-h-11 items-center rounded-full px-4 text-[13px] font-medium', BTN)}
+          onClick={() => {
+            if (applyPromo(draft)) setDraft(draft.trim().toUpperCase())
+          }}
+        >
+          Apply
+        </button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" className={cn('inline-flex min-h-11 items-center rounded-full px-3 text-[12px] font-medium', CHIP)} onClick={() => { setDraft('MANIA10'); applyPromo('MANIA10') }}>
+          Try MANIA10
+        </button>
+        {promoCode ? (
+          <button type="button" className={cn('inline-flex min-h-11 items-center text-[12px] font-medium', MUTED)} onClick={() => { clearPromo(); setDraft('') }}>
+            Remove {promoCode}
+          </button>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 function CheckoutView({ formId, placing, onPlacing }: { formId: string; placing: boolean; onPlacing: (placing: boolean) => void }) {
-  const { items, setView, placeOrder } = useOrder()
+  const { items, setView, placeOrder, subtotal, tax, total, comboDiscount, promoDiscount, promoCode } = useOrder()
   const [fulfillment, setFulfillment] = useState<Fulfillment>('pickup')
   const [pickupSlot, setPickupSlot] = useState<PickupSlot>('asap')
   const [address, setAddress] = useState('')
@@ -797,6 +934,33 @@ function CheckoutView({ formId, placing, onPlacing }: { formId: string; placing:
       <button type="button" onClick={() => setView('bag')} className={cn('inline-flex min-h-11 items-center self-start text-[13px] font-medium', MUTED)}>
         ← Back to bag
       </button>
+      <PromoBox />
+      <dl className="order-chrome grid gap-1 text-sm">
+        <div className="flex justify-between">
+          <dt>Subtotal</dt>
+          <dd className="tabular-nums">{formatMoney(subtotal)}</dd>
+        </div>
+        {comboDiscount > 0 ? (
+          <div className="flex justify-between">
+            <dt>Combo deal</dt>
+            <dd className="tabular-nums">−{formatMoney(comboDiscount)}</dd>
+          </div>
+        ) : null}
+        {promoDiscount > 0 ? (
+          <div className="flex justify-between">
+            <dt>Promo {promoCode}</dt>
+            <dd className="tabular-nums">−{formatMoney(promoDiscount)}</dd>
+          </div>
+        ) : null}
+        <div className={cn('flex justify-between', MUTED)}>
+          <dt>Estimated tax</dt>
+          <dd className="tabular-nums">{formatMoney(tax)}</dd>
+        </div>
+        <div className="flex justify-between font-medium">
+          <dt>Total</dt>
+          <dd className="tabular-nums">{formatMoney(total)}</dd>
+        </div>
+      </dl>
       <fieldset>
         <legend className={cn('text-[11px] font-semibold uppercase tracking-[0.16em]', MUTED)}>Fulfillment</legend>
         <div className="order-seg mt-2 grid grid-cols-2 rounded-full p-1">
@@ -1040,7 +1204,7 @@ function ConfirmView() {
                   <p>
                     {item.quantity} × {item.name}
                   </p>
-                  <p className={cn('text-[12px]', MUTED)}>{item.pairing ? 'Side' : item.summary ?? optionSummary(item.options)}</p>
+                  <p className={cn('text-[12px]', MUTED)}>{item.pairing ? pairingById(item.pizzaId)?.name ?? 'Extra' : item.summary ?? optionSummary(item.options)}</p>
                 </div>
                 <p className="tabular-nums">{formatMoney(lineTotal(item))}</p>
               </li>
@@ -1051,6 +1215,18 @@ function ConfirmView() {
               <dt>Subtotal</dt>
               <dd className="tabular-nums">{formatMoney(placed.subtotal)}</dd>
             </div>
+            {(placed.comboDiscount ?? 0) > 0 ? (
+              <div className="flex justify-between">
+                <dt>Combo deal</dt>
+                <dd className="tabular-nums">−{formatMoney(placed.comboDiscount ?? 0)}</dd>
+              </div>
+            ) : null}
+            {(placed.promoDiscount ?? 0) > 0 ? (
+              <div className="flex justify-between">
+                <dt>Promo {placed.promoCode}</dt>
+                <dd className="tabular-nums">−{formatMoney(placed.promoDiscount ?? 0)}</dd>
+              </div>
+            ) : null}
             <div className={cn('flex justify-between', MUTED)}>
               <dt>Estimated tax</dt>
               <dd className="tabular-nums">{formatMoney(placed.tax)}</dd>
@@ -1124,10 +1300,10 @@ function TrackTimeline({ order, now }: { order: PlacedOrder; now: number }) {
   )
 }
 
-function PizzaThumb({ src, compact = false }: { src: string | null; compact?: boolean }) {
+function PizzaThumb({ src, art, compact = false }: { src: string | null; art?: Pairing['art']; compact?: boolean }) {
   return (
     <span className={cn('relative block shrink-0 overflow-hidden rounded-2xl bg-[var(--order-thumb)]', compact ? 'h-14 w-14' : 'h-[4.75rem] w-[4.75rem]')}>
-      {src ? <Image src={src} alt="" width={160} height={160} unoptimized className="h-full w-full object-contain p-1" /> : null}
+      {art ? <ExtraArt art={art} className="h-full w-full" /> : src ? <Image src={src} alt="" width={160} height={160} unoptimized className="h-full w-full object-contain p-1" /> : null}
     </span>
   )
 }

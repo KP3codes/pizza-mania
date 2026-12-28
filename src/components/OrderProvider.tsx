@@ -2,10 +2,10 @@
 
 import {
   cartCount,
-  cartSubtotal,
-  cartTax,
-  cartTotal,
   defaultOptions,
+  normalizePromo,
+  priceCart,
+  promoMessage,
   HISTORY_STORAGE_KEY,
   newLineId,
   newOrderNumber,
@@ -20,6 +20,7 @@ import {
   type OrderView,
   type PizzaOptions,
   type PlacedOrder,
+  type PromoCode,
 } from '@/lib/order'
 import { pairingById, pizzaById, type Pairing, type Pizza } from '@/lib/menu'
 import {
@@ -54,6 +55,13 @@ type OrderContextValue = {
   subtotal: number
   tax: number
   total: number
+  promoCode: PromoCode | null
+  promoDiscount: number
+  comboDiscount: number
+  discount: number
+  applyPromo: (code: string) => boolean
+  clearPromo: () => void
+  makeCombo: () => void
   isOpen: boolean
   open: boolean
   view: OrderView
@@ -97,6 +105,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   const [placed, setPlaced] = useState<PlacedOrder | null>(null)
   const [history, setHistory] = useState<PlacedOrder[]>([])
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const [promoCode, setPromoCode] = useState<PromoCode | null>(null)
   const noticeTimer = useRef<number>(0)
   const itemsRef = useRef(items)
   const historyRef = useRef(history)
@@ -348,27 +357,60 @@ export function OrderProvider({ children }: { children: ReactNode }) {
 
   const placeOrder = useCallback(
     (details: CheckoutDetails) => {
-      const subtotal = cartSubtotal(items)
-      const tax = cartTax(subtotal)
+      const priced = priceCart(items, promoCode)
       const order: PlacedOrder = {
         number: newOrderNumber(),
         placedAt: Date.now(),
         readyLabel: readyLabelFor(details),
         details,
         items: items.map((item) => ({ ...item, options: { ...item.options, extras: [...item.options.extras] } })),
-        subtotal,
-        tax,
-        total: cartTotal(subtotal, tax),
+        subtotal: priced.subtotal,
+        tax: priced.tax,
+        total: priced.total,
+        promoCode,
+        promoDiscount: priced.promoDiscount,
+        comboDiscount: priced.comboDiscount,
       }
       setPlaced(order)
       setHistory((prev) => rememberOrder(prev, order))
       setItems([])
+      setPromoCode(null)
       setViewState('confirm')
       setOpen(true)
       return order
     },
-    [items],
+    [items, promoCode],
   )
+
+  const applyPromo = useCallback(
+    (code: string) => {
+      const next = normalizePromo(code)
+      if (!next) {
+        flashNotice('That code is not on the demo list.')
+        return false
+      }
+      const priced = priceCart(itemsRef.current, next)
+      if (next === 'SLICE15' && priced.promoDiscount === 0) {
+        flashNotice(promoMessage(next, priced.subtotal))
+        return false
+      }
+      setPromoCode(next)
+      flashNotice(promoMessage(next, priced.subtotal))
+      return true
+    },
+    [flashNotice],
+  )
+
+  const clearPromo = useCallback(() => setPromoCode(null), [])
+
+  const makeCombo = useCallback(() => {
+    const drink = pairingById('blood-orange-soda')
+    const dip = pairingById('hot-honey-dip')
+    const current = itemsRef.current
+    if (drink && !current.some((item) => item.pizzaId === drink.id)) addPairing(drink)
+    if (dip && !current.some((item) => item.pizzaId === dip.id)) addPairing(dip)
+    flashNotice('Combo deal added: pizza, drink, and dip.')
+  }, [addPairing, flashNotice])
 
   const openTicket = useCallback((number: string) => {
     const order = historyRef.current.find((entry) => entry.number === number)
@@ -429,15 +471,21 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<OrderContextValue>(() => {
-    const subtotal = cartSubtotal(items)
-    const tax = cartTax(subtotal)
+    const priced = priceCart(items, promoCode)
     return {
       items,
       hydrated,
       count: cartCount(items),
-      subtotal,
-      tax,
-      total: cartTotal(subtotal, tax),
+      subtotal: priced.subtotal,
+      tax: priced.tax,
+      total: priced.total,
+      promoCode,
+      promoDiscount: priced.promoDiscount,
+      comboDiscount: priced.comboDiscount,
+      discount: priced.discount,
+      applyPromo,
+      clearPromo,
+      makeCombo,
       isOpen: open,
       open,
       view,
@@ -470,6 +518,10 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     }
   }, [
     items,
+    promoCode,
+    applyPromo,
+    clearPromo,
+    makeCombo,
     hydrated,
     open,
     view,

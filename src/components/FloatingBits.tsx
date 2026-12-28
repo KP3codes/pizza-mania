@@ -157,7 +157,7 @@ export function HeroFloats({ specs }: { specs: FloatSpec[] }) {
         <div
           key={`${spec.key}-${spec.x}-${spec.y}-${index}`}
           data-float-wrap=""
-          className={`hero-float pointer-events-auto absolute max-lg:opacity-80 ${spec.hideOnMobile ? 'hidden lg:block' : ''}`}
+          className={`hero-float pointer-events-auto absolute max-lg:opacity-80 ${spec.hideOnMobile || Number.parseFloat(spec.y) > 20 ? 'hidden lg:block' : ''}`}
           style={{
             left: spec.x,
             top: spec.y,

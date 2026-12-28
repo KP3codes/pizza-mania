@@ -1,4 +1,4 @@
-import { pairingById, pizzaById, type Pairing, type Pizza } from '@/lib/menu'
+import { extraKind, pairingById, pizzaById, type Pairing, type Pizza } from '@/lib/menu'
 
 export const ORDER_STORAGE_KEY = 'pm-order-v1'
 export const HISTORY_STORAGE_KEY = 'pm-order-history-v1'
@@ -13,7 +13,9 @@ export type Fulfillment = 'pickup' | 'delivery'
 export type PickupSlot = 'asap' | '30' | '45' | '60'
 export type PaymentMethod = 'counter' | 'apple-pay' | 'card-pickup'
 export type OrderView = 'menu' | 'customize' | 'bag' | 'checkout' | 'confirm' | 'orders'
-export type MenuFilter = 'all' | 'classic' | 'bold'
+export type MenuFilter = 'all' | 'classic' | 'bold' | 'side' | 'dip' | 'drink' | 'sweet'
+export type DietFilter = 'all' | 'veg' | 'spicy'
+export type PromoCode = 'MANIA10' | 'SLICE15' | 'COMBO5'
 
 export type PizzaOptions = {
   size: SizeId
@@ -55,6 +57,9 @@ export type PlacedOrder = {
   subtotal: number
   tax: number
   total: number
+  promoCode?: PromoCode | null
+  promoDiscount?: number
+  comboDiscount?: number
 }
 
 export const SIZES: Array<{ id: SizeId; label: string; hint: string; delta: number }> = [
@@ -136,6 +141,51 @@ export function cartTax(subtotal: number) {
 
 export function cartTotal(subtotal: number, tax: number) {
   return roundMoney(subtotal + tax)
+}
+
+export const COMBO_SAVING = 3
+
+export function comboDiscount(items: CartItem[]) {
+  const hasPizza = items.some((item) => !item.pairing)
+  const hasDrink = items.some((item) => extraKind(item.pizzaId) === 'drink')
+  const hasDip = items.some((item) => extraKind(item.pizzaId) === 'dip')
+  return hasPizza && hasDrink && hasDip ? COMBO_SAVING : 0
+}
+
+export function normalizePromo(value: string): PromoCode | null {
+  const code = value.trim().toUpperCase()
+  if (code === 'MANIA10' || code === 'SLICE15' || code === 'COMBO5') return code
+  return null
+}
+
+export function promoDiscount(code: PromoCode | null, subtotal: number) {
+  if (!code) return 0
+  if (code === 'MANIA10') return roundMoney(subtotal * 0.1)
+  if (code === 'SLICE15') return subtotal > 30 ? roundMoney(subtotal * 0.15) : 0
+  return Math.min(5, subtotal)
+}
+
+export function priceCart(items: CartItem[], promo: PromoCode | null) {
+  const subtotal = cartSubtotal(items)
+  const combo = comboDiscount(items)
+  const promoOff = promoDiscount(promo, subtotal)
+  const discount = roundMoney(Math.min(subtotal, combo + promoOff))
+  const taxable = roundMoney(Math.max(0, subtotal - discount))
+  const tax = cartTax(taxable)
+  return {
+    subtotal,
+    comboDiscount: combo,
+    promoDiscount: promoOff,
+    discount,
+    tax,
+    total: cartTotal(taxable, tax),
+  }
+}
+
+export function promoMessage(code: PromoCode | null, subtotal: number) {
+  if (!code) return ''
+  if (code === 'SLICE15' && subtotal <= 30) return 'SLICE15 needs an order over $30.'
+  return `${code} applied.`
 }
 
 export function cartCount(items: CartItem[]) {
@@ -258,6 +308,12 @@ export function orderStages(order: Pick<PlacedOrder, 'details'>): TrackStage[] {
         startSec: 75,
         endSec: DELIVERY_DONE_SEC,
       },
+      {
+        label: 'Delivered',
+        detail: 'Left at the door, still warm',
+        startSec: DELIVERY_DONE_SEC,
+        endSec: null,
+      },
     ]
   }
   return [
@@ -291,8 +347,9 @@ export function trackSnapshot(order: PlacedOrder, now = Date.now()): TrackSnapsh
     if (elapsedSec >= stages[i].startSec) index = i
   }
   const stage = stages[index] ?? stages[0]
-  const total = stages[stages.length - 1]?.startSec ?? PICKUP_DONE_SEC
-  const complete = stage.endSec === null
+  const closing = [...stages].reverse().find((entry) => entry.endSec === null)
+  const total = closing?.startSec ?? stages[stages.length - 1]?.startSec ?? PICKUP_DONE_SEC
+  const complete = stage.endSec === null || elapsedSec >= total
   const progress = complete || total <= 0 ? 1 : Math.min(1, elapsedSec / total)
   const remainingSec = complete ? 0 : Math.max(0, total - elapsedSec)
   return {
@@ -430,6 +487,7 @@ function parsePlacedOrder(entry: unknown): PlacedOrder | null {
   })
   if (items.length !== order.items.length) return null
   if (typeof order.subtotal !== 'number' || typeof order.tax !== 'number' || typeof order.total !== 'number') return null
+  const promoCode = typeof order.promoCode === 'string' ? normalizePromo(order.promoCode) : null
   return {
     number: order.number,
     placedAt: order.placedAt,
@@ -439,6 +497,9 @@ function parsePlacedOrder(entry: unknown): PlacedOrder | null {
     subtotal: roundMoney(order.subtotal),
     tax: roundMoney(order.tax),
     total: roundMoney(order.total),
+    promoCode,
+    promoDiscount: typeof order.promoDiscount === 'number' ? roundMoney(order.promoDiscount) : 0,
+    comboDiscount: typeof order.comboDiscount === 'number' ? roundMoney(order.comboDiscount) : 0,
   }
 }
 

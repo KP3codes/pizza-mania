@@ -1,14 +1,60 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Image from 'next/image'
+import { ExtraArt } from '@/components/ExtraArt'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
-import { formatPrice, menuCategories, pizzas, type Pizza } from '@/lib/menu'
+import {
+  extraCategories,
+  formatPrice,
+  menuCategories,
+  pairings,
+  pizzas,
+  type DietTag,
+  type ExtraKind,
+  type Pairing,
+  type Pizza,
+} from '@/lib/menu'
 import { scrollToSelector } from '@/lib/scroll'
+import { cn } from '@/lib/cn'
+
+type MenuTab = 'all' | 'pizza' | ExtraKind
+type DietFilter = 'all' | 'veg' | 'spicy'
+
+const TABS: Array<{ id: MenuTab; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'pizza', label: 'Pizzas' },
+  { id: 'side', label: 'Sides' },
+  { id: 'dip', label: 'Dips' },
+  { id: 'drink', label: 'Drinks' },
+  { id: 'sweet', label: 'Sweets' },
+]
+
+const DIETS: Array<{ id: DietFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'veg', label: 'Veg' },
+  { id: 'spicy', label: 'Spicy' },
+]
+
+function matchesDiet(diet: DietTag[], filter: DietFilter) {
+  if (filter === 'veg') return diet.includes('Veg')
+  if (filter === 'spicy') return diet.includes('Spicy')
+  return true
+}
 
 export function MenuShowcase() {
   const { setPizzaId } = useTheme()
+  const [tab, setTab] = useState<MenuTab>('all')
+  const [diet, setDiet] = useState<DietFilter>('all')
+
+  const showPizza = tab === 'all' || tab === 'pizza'
+  const extraKinds = extraCategories.filter((category) => tab === 'all' || tab === category.id)
+
+  const visiblePizzas = useMemo(
+    () => pizzas.filter((pizza) => matchesDiet(pizza.diet, diet)),
+    [diet],
+  )
 
   return (
     <section id="menu" data-tone="light" className="menu-canvas scroll-mt-24 overflow-x-clip">
@@ -16,34 +62,106 @@ export function MenuShowcase() {
         <p className="text-[13px] font-medium tracking-[0.04em] text-[#4A3A34]/80">Choose your craving</p>
         <h2 className="mt-3 font-display text-[clamp(4.4rem,16vw,10.5rem)] leading-[0.8] tracking-[-0.02em] text-[#D94B43]">PIZZA.</h2>
 
-        <div className="mt-8 flex flex-col gap-10 lg:mt-20 lg:gap-20">
-          {menuCategories.map((category) => (
-            <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
-              <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
-                <h3 className="font-display text-2xl uppercase tracking-wide text-[#3A1614] sm:text-3xl lg:text-4xl">{category.title}</h3>
-                <p className="max-w-md text-left font-serif text-[13px] italic leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
-              </div>
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
-                {pizzas
-                  .filter((item) => item.collection === category.id)
-                  .map((item) => (
+        <div className="mt-6 flex flex-col gap-3">
+          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Menu categories">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === item.id}
+                onClick={() => setTab(item.id)}
+                className={cn(
+                  'min-h-11 shrink-0 rounded-full px-4 text-[13px] font-medium',
+                  tab === item.id ? 'bg-[#3A1614] text-[#F5F0E8]' : 'border border-[#3A1614]/15 text-[#3A1614]',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Dietary filters">
+            {DIETS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={diet === item.id}
+                onClick={() => setDiet(item.id)}
+                className={cn(
+                  'min-h-11 rounded-full px-4 text-[13px] font-medium',
+                  diet === item.id ? 'bg-[#D94B43] text-white' : 'border border-[#3A1614]/15 text-[#3A1614]',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-10 lg:mt-14 lg:gap-16">
+          {showPizza
+            ? menuCategories.map((category) => {
+                const items = visiblePizzas.filter((pizza) => pizza.collection === category.id)
+                if (!items.length) return null
+                return (
+                  <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
+                    <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
+                      <h3 className="font-display text-2xl uppercase tracking-wide text-[#3A1614] sm:text-3xl lg:text-4xl">{category.title}</h3>
+                      <p className="max-w-md text-left font-serif text-[13px] italic leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
+                    </div>
+                    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+                      {items.map((item) => (
+                        <li key={item.id} className="min-w-0">
+                          <PizzaCard
+                            item={item}
+                            collection={category.collection}
+                            onExplore={() => {
+                              setPizzaId(item.id)
+                              scrollToSelector('#hero')
+                            }}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })
+            : null}
+
+          {extraKinds.map((category) => {
+            const items = pairings.filter((item) => item.kind === category.id && matchesDiet([...item.diet], diet))
+            if (!items.length) return null
+            return (
+              <div key={category.id} id={category.id} className="min-w-0 scroll-mt-[4.5rem]">
+                <div className="mb-6 flex flex-col items-start gap-2 border-b border-black/15 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:gap-x-6">
+                  <h3 className="font-display text-2xl uppercase tracking-wide text-[#3A1614] sm:text-3xl lg:text-4xl">{category.title}</h3>
+                  <p className="max-w-md text-left font-serif text-[13px] italic leading-snug text-[#3A1614]/55 sm:text-right sm:text-sm">{category.blurb}</p>
+                </div>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {items.map((item) => (
                     <li key={item.id} className="min-w-0">
-                      <PizzaCard
-                        item={item}
-                        collection={category.collection}
-                        onExplore={() => {
-                          setPizzaId(item.id)
-                          scrollToSelector('#hero')
-                        }}
-                      />
+                      <ExtraCard item={item} />
                     </li>
                   ))}
-              </ul>
-            </div>
-          ))}
+                </ul>
+              </div>
+            )
+          })}
         </div>
       </div>
     </section>
+  )
+}
+
+function DietTags({ diet }: { diet: readonly DietTag[] }) {
+  return (
+    <span className="mt-3 flex flex-wrap gap-1.5">
+      {diet.map((tag) => (
+        <span key={tag} className="rounded-full border border-current/15 px-2.5 py-1 text-[11px] tracking-wide">
+          {tag}
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -85,13 +203,7 @@ function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: s
           <span className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</span>
         </span>
         <span className="mt-2.5 line-clamp-3 block text-[12.5px] leading-relaxed opacity-75 sm:min-h-[3.85rem]">{item.note}</span>
-        <span className="mt-3 flex flex-wrap gap-1.5">
-          {item.tags.map((tag) => (
-            <span key={tag} className="rounded-full border border-current/15 px-2.5 py-1 text-[11px] tracking-wide">
-              {tag}
-            </span>
-          ))}
-        </span>
+        <DietTags diet={item.diet} />
         <span className="mt-auto flex flex-wrap items-center gap-2 pt-5">
           <button
             type="button"
@@ -115,6 +227,34 @@ function PizzaCard({ item, collection, onExplore }: { item: Pizza; collection: s
           </button>
         </span>
       </span>
+    </article>
+  )
+}
+
+function ExtraCard({ item }: { item: Pairing }) {
+  const { addPairing } = useOrder()
+  const [added, setAdded] = useState(false)
+
+  return (
+    <article className="flex h-full min-w-0 flex-col rounded-[20px] bg-[#ECE7E1] p-4 text-[#3A1614]">
+      <ExtraArt art={item.art} className="h-28 w-full" />
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <h4 className="font-serif text-xl leading-tight">{item.name}</h4>
+        <p className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</p>
+      </div>
+      <p className="mt-2 text-[13px] leading-relaxed opacity-75">{item.note}</p>
+      <DietTags diet={item.diet} />
+      <button
+        type="button"
+        onClick={() => {
+          addPairing(item)
+          setAdded(true)
+          window.setTimeout(() => setAdded(false), 1200)
+        }}
+        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#3A1614] px-4 text-xs font-medium text-[#F5F0E8]"
+      >
+        {added ? 'Added' : '+ Add'}
+      </button>
     </article>
   )
 }

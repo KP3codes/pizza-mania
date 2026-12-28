@@ -1,4 +1,7 @@
 export type Collection = 'classic' | 'bold'
+export type DietTag = 'Veg' | 'Spicy' | 'Dairy' | 'Gluten'
+export type ExtraKind = 'side' | 'dip' | 'drink' | 'sweet'
+export type ExtraArt = 'knots' | 'fries' | 'focaccia' | 'honey' | 'ranch' | 'marinara' | 'aioli' | 'soda' | 'cola' | 'lemonade' | 'tonic' | 'tiramisu'
 
 export type FloatSpec = {
   key: string
@@ -26,6 +29,7 @@ export type Pizza = {
   description: string
   note: string
   tags: string[]
+  diet: DietTag[]
   price: number
   image: string
   alt: string
@@ -60,6 +64,7 @@ export const pizzas: Pizza[] = [
     description: 'San Marzano tomato, fresh mozzarella, and basil on a blistered crust.',
     note: 'Bright tomato, milky cheese, basil.',
     tags: ['Tomato', 'Mozzarella', 'Basil'],
+    diet: ['Veg', 'Dairy', 'Gluten'],
     price: 16,
     image: '/assets/v2/hero-margherita.webp',
     alt: 'Classic Margherita pizza',
@@ -89,6 +94,7 @@ export const pizzas: Pizza[] = [
     description: 'Mozzarella, gorgonzola, parmesan, and provolone baked on a crisp crust.',
     note: 'Molten, salty, quietly funky.',
     tags: ['Mozzarella', 'Gorgonzola', 'Parmesan', 'Provolone'],
+    diet: ['Veg', 'Dairy', 'Gluten'],
     price: 19,
     image: '/assets/v2/hero-four-cheese.webp',
     alt: 'Four cheese pizza',
@@ -118,6 +124,7 @@ export const pizzas: Pizza[] = [
     description: 'Basil pesto, charred zucchini, cherry tomatoes, and red onions.',
     note: 'Herbal, charred, garden-bright.',
     tags: ['Pesto', 'Zucchini', 'Tomato', 'Onion'],
+    diet: ['Veg', 'Dairy', 'Gluten'],
     price: 17,
     image: '/assets/v2/hero-garden-pesto.webp',
     alt: 'Garden pesto pizza',
@@ -147,6 +154,7 @@ export const pizzas: Pizza[] = [
     description: 'Cupped pepperoni, hot honey, and chili oil over molten mozzarella.',
     note: 'Chili honey, cupped pepperoni, heat.',
     tags: ['Pepperoni', 'Hot honey', 'Chili'],
+    diet: ['Spicy', 'Dairy', 'Gluten'],
     price: 18,
     image: '/assets/v2/hero-inferno.webp',
     alt: 'Pepperoni Inferno pizza',
@@ -176,6 +184,7 @@ export const pizzas: Pizza[] = [
     description: 'Charred chicken, smoked onion, and a dark glaze from the wood oven.',
     note: 'Charred chicken, smoked onion, glaze.',
     tags: ['Chicken', 'Smoked onion', 'Glaze'],
+    diet: ['Dairy', 'Gluten'],
     price: 20,
     image: '/assets/v2/hero-smoky.webp',
     alt: 'Smoky barbecue chicken pizza',
@@ -205,6 +214,7 @@ export const pizzas: Pizza[] = [
     description: 'Black truffle, roasted mushrooms, and a whole burrata at the center.',
     note: 'Truffle, mushroom, torn burrata.',
     tags: ['Truffle', 'Mushroom', 'Burrata'],
+    diet: ['Veg', 'Dairy', 'Gluten'],
     price: 26,
     image: '/assets/v2/hero-luxurious.webp',
     alt: 'Truffle and burrata pizza',
@@ -237,33 +247,141 @@ export const pairings = [
     id: 'garlic-knots',
     name: 'Wood-Fired Garlic Knots',
     price: 7,
-    image: '/assets/v2/ing-garlic.webp',
+    image: null,
+    kind: 'side',
+    art: 'knots',
     note: 'Blistered knots with garlic oil.',
+    diet: ['Veg', 'Dairy', 'Gluten'],
+  },
+  {
+    id: 'truffle-fries',
+    name: 'Truffle Parmesan Fries',
+    price: 8,
+    image: null,
+    kind: 'side',
+    art: 'fries',
+    note: 'Crisp fries, truffle salt, and parmesan.',
+    diet: ['Veg', 'Dairy'],
+  },
+  {
+    id: 'burrata-focaccia',
+    name: 'Wood-Fired Burrata Focaccia',
+    price: 9,
+    image: null,
+    kind: 'side',
+    art: 'focaccia',
+    note: 'Torn focaccia with a cool burrata center.',
+    diet: ['Veg', 'Dairy', 'Gluten'],
   },
   {
     id: 'hot-honey-dip',
-    name: 'Hot Honey Dip',
+    name: 'Hot Honey',
     price: 2.5,
-    image: '/assets/v2/ing-chili.webp',
+    image: null,
+    kind: 'dip',
+    art: 'honey',
     note: 'Chili honey for the crust.',
+    diet: ['Spicy', 'Veg'],
   },
   {
-    id: 'tiramisu',
-    name: 'Tiramisu',
-    price: 8,
-    image: '/assets/v2/hero-luxurious.webp',
-    note: 'Espresso cream, cocoa, and a slow finish.',
+    id: 'herbed-ranch',
+    name: 'Herbed Ranch',
+    price: 2,
+    image: null,
+    kind: 'dip',
+    art: 'ranch',
+    note: 'Buttermilk ranch with garden herbs.',
+    diet: ['Veg', 'Dairy'],
+  },
+  {
+    id: 'san-marzano-marinara',
+    name: 'San Marzano Marinara',
+    price: 2,
+    image: null,
+    kind: 'dip',
+    art: 'marinara',
+    note: 'Warm tomato dip for the crust.',
+    diet: ['Veg'],
+  },
+  {
+    id: 'garlic-aioli',
+    name: 'Roasted Garlic Aioli',
+    price: 2,
+    image: null,
+    kind: 'dip',
+    art: 'aioli',
+    note: 'Soft garlic and olive oil.',
+    diet: ['Veg'],
   },
   {
     id: 'blood-orange-soda',
-    name: 'Sicilian Blood Orange Soda',
+    name: 'Blood Orange Soda',
     price: 4,
-    image: '/assets/v2/ing-tomato.webp',
+    image: null,
+    kind: 'drink',
+    art: 'soda',
     note: 'Bright citrus, lightly bitter.',
+    diet: ['Veg'],
   },
-] as const
+  {
+    id: 'craft-cola',
+    name: 'Craft Cola',
+    price: 3.5,
+    image: null,
+    kind: 'drink',
+    art: 'cola',
+    note: 'Dark cola with a dry finish.',
+    diet: ['Veg'],
+  },
+  {
+    id: 'sparkling-lemonade',
+    name: 'Sparkling Lemonade',
+    price: 4,
+    image: null,
+    kind: 'drink',
+    art: 'lemonade',
+    note: 'Lemon, bubbles, and a little peel.',
+    diet: ['Veg'],
+  },
+  {
+    id: 'espresso-tonic',
+    name: 'Cold Brew Espresso Tonic',
+    price: 5,
+    image: null,
+    kind: 'drink',
+    art: 'tonic',
+    note: 'Cold brew over tonic and citrus.',
+    diet: ['Veg'],
+  },
+  {
+    id: 'tiramisu',
+    name: 'Classic Tiramisu',
+    price: 8,
+    image: null,
+    kind: 'sweet',
+    art: 'tiramisu',
+    note: 'Espresso cream, cocoa, and a slow finish.',
+    diet: ['Veg', 'Dairy', 'Gluten'],
+  },
+] as const satisfies ReadonlyArray<{
+  id: string
+  name: string
+  price: number
+  image: null
+  kind: ExtraKind
+  art: ExtraArt
+  note: string
+  diet: DietTag[]
+}>
 
 export type Pairing = (typeof pairings)[number]
+
+export const extraCategories: Array<{ id: ExtraKind; title: string; blurb: string }> = [
+  { id: 'side', title: 'SIDES', blurb: 'Knots, fries, and focaccia from the same oven' },
+  { id: 'dip', title: 'DIPS', blurb: 'Small cups for the crust' },
+  { id: 'drink', title: 'DRINKS', blurb: 'Cold bottles for the table' },
+  { id: 'sweet', title: 'SWEETS', blurb: 'A slow finish after the pie' },
+]
 
 export const cravings = [
   { id: 'margherita', label: 'Classic' },
@@ -358,4 +476,8 @@ export function pizzaById(id: string) {
 
 export function pairingById(id: string) {
   return pairings.find((item) => item.id === id)
+}
+
+export function extraKind(id: string): ExtraKind | null {
+  return pairingById(id)?.kind ?? null
 }

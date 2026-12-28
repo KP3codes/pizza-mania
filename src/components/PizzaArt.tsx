@@ -18,9 +18,9 @@ type Props = {
 }
 
 const DOUGH = {
-  thin: { crust: 186, sauce: 172, rim: 14, wobble: 2.2 },
-  classic: { crust: 184, sauce: 150, rim: 34, wobble: 3.4 },
-  thick: { crust: 190, sauce: 128, rim: 62, wobble: 4.6 },
+  thin: { crust: 186, sauce: 172, rim: 14, wobble: 1.6 },
+  classic: { crust: 186, sauce: 152, rim: 34, wobble: 2.4 },
+  thick: { crust: 190, sauce: 140, rim: 50, wobble: 3.1 },
 } as const
 
 const SAUCE = {
@@ -39,24 +39,27 @@ const CRUST = {
 const TOPPING_ORDER: PizzaTopping[] = ['pepperoni', 'basil', 'chili', 'mushroom', 'olive', 'tomato']
 
 function piecesPerTopping(selected: number) {
-  if (selected <= 1) return 6
-  if (selected <= 3) return 4
-  return 3
+  if (selected <= 1) return 7
+  if (selected <= 3) return 5
+  return 4
 }
 
 function spreadToppings(toppings: PizzaTopping[], sauce: number, cx: number, cy: number) {
   const selected = TOPPING_ORDER.filter((topping) => toppings.includes(topping))
   const each = piecesPerTopping(selected.length)
-  const marks = selected.flatMap((topping) => Array.from({ length: each }, () => topping))
+  const marks = selected.flatMap((topping, toppingIndex) =>
+    Array.from({ length: each }, (_, piece) => ({ topping, toppingIndex, piece })),
+  )
   const golden = Math.PI * (3 - Math.sqrt(5))
-  return marks.map((topping, index) => {
-    const radius = sauce * 0.8 * Math.sqrt((index + 0.55) / Math.max(marks.length, 1))
-    const angle = index * golden
+  return marks.map((mark, index) => {
+    const ring = mark.piece % 2 === 0 ? 0.42 : 0.76
+    const radius = sauce * (ring + ((mark.toppingIndex * 3 + mark.piece) % 5) * 0.016)
+    const angle = index * golden + mark.toppingIndex * 0.42 + mark.piece * 0.18
     return {
-      topping,
+      topping: mark.topping,
       x: cx + Math.cos(angle) * radius,
       y: cy + Math.sin(angle) * radius,
-      rot: (index * 47) % 360,
+      rot: (index * 53 + mark.piece * 27 + mark.toppingIndex * 19) % 360,
     }
   })
 }
@@ -67,20 +70,24 @@ function polar(cx: number, cy: number, radius: number, angle: number) {
 }
 
 function softRing(cx: number, cy: number, radius: number, wobble: number) {
-  const count = 14
+  const count = 28
   const points = Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2 - Math.PI / 2
-    const reach = radius + Math.sin(index * 1.9) * wobble + Math.cos(index * 2.7) * wobble * 0.45
+    const reach = radius + Math.sin(index * 1.15) * wobble + Math.cos(index * 1.85) * wobble * 0.42
     return { x: cx + Math.cos(angle) * reach, y: cy + Math.sin(angle) * reach }
   })
   const start = points[0]
-  let path = `M ${start.x.toFixed(1)} ${start.y.toFixed(1)}`
+  let path = `M ${start.x.toFixed(2)} ${start.y.toFixed(2)}`
   for (let index = 0; index < count; index += 1) {
+    const prev = points[(index - 1 + count) % count]
     const current = points[index]
     const next = points[(index + 1) % count]
-    const midX = (current.x + next.x) / 2
-    const midY = (current.y + next.y) / 2
-    path += ` Q ${current.x.toFixed(1)} ${current.y.toFixed(1)} ${midX.toFixed(1)} ${midY.toFixed(1)}`
+    const after = points[(index + 2) % count]
+    const c1x = current.x + (next.x - prev.x) / 6
+    const c1y = current.y + (next.y - prev.y) / 6
+    const c2x = next.x - (after.x - current.x) / 6
+    const c2y = next.y - (after.y - current.y) / 6
+    path += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)} ${c2x.toFixed(2)} ${c2y.toFixed(2)} ${next.x.toFixed(2)} ${next.y.toFixed(2)}`
   }
   return `${path} Z`
 }
@@ -116,12 +123,16 @@ export function PizzaArt({ dough, sauce, cheese, toppings, finish }: Props) {
           <circle cx={cx} cy={cy} r={shape.sauce + 1} />
         </clipPath>
         <mask id={`${uid}-melt`}>
-          <path d={softRing(cx, cy, shape.sauce - 22, 6)} fill="#fff" />
-          <ellipse cx={cx - shape.sauce * 0.26} cy={cy - shape.sauce * 0.1} rx={shape.sauce * 0.18} ry={shape.sauce * 0.13} fill="#000" />
-          <ellipse cx={cx + shape.sauce * 0.28} cy={cy + shape.sauce * 0.08} rx={shape.sauce * 0.16} ry={shape.sauce * 0.12} fill="#000" />
-          <ellipse cx={cx - shape.sauce * 0.02} cy={cy + shape.sauce * 0.3} rx={shape.sauce * 0.15} ry={shape.sauce * 0.11} fill="#000" />
-          <ellipse cx={cx + shape.sauce * 0.08} cy={cy - shape.sauce * 0.32} rx={shape.sauce * 0.14} ry={shape.sauce * 0.1} fill="#000" />
+          <path d={softRing(cx, cy, shape.sauce - 16, 3.2)} fill="#fff" />
+          <ellipse cx={cx - shape.sauce * 0.3} cy={cy - shape.sauce * 0.08} rx={shape.sauce * 0.12} ry={shape.sauce * 0.08} fill="#000" />
+          <ellipse cx={cx + shape.sauce * 0.32} cy={cy + shape.sauce * 0.12} rx={shape.sauce * 0.1} ry={shape.sauce * 0.07} fill="#000" />
+          <ellipse cx={cx - shape.sauce * 0.04} cy={cy + shape.sauce * 0.34} rx={shape.sauce * 0.09} ry={shape.sauce * 0.06} fill="#000" />
         </mask>
+        <radialGradient id={`${uid}-mozz`} cx="38%" cy="32%" r="70%">
+          <stop offset="0" stopColor="#FFF8EC" />
+          <stop offset="0.55" stopColor="#F0D7A4" />
+          <stop offset="1" stopColor="#D4A45A" />
+        </radialGradient>
       </defs>
 
       <ellipse cx={cx} cy={cy + shape.crust - 2} rx={shape.crust * 0.62} ry="12" fill="rgba(28,16,12,0.2)" />
@@ -176,32 +187,54 @@ export function PizzaArt({ dough, sauce, cheese, toppings, finish }: Props) {
           <motion.g key={cheese} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduce ? undefined : { opacity: 0 }} transition={fade}>
             {cheese === 'mozzarella' ? (
               <g mask={`url(#${uid}-melt)`}>
-                <circle cx={cx} cy={cy} r={shape.sauce} fill={`url(#${uid}-cheese)`} />
-                <ellipse cx={cx - shape.sauce * 0.18} cy={cy - shape.sauce * 0.16} rx={shape.sauce * 0.28} ry={shape.sauce * 0.18} fill="#FFFDF8" opacity="0.7" />
-                <ellipse cx={cx + shape.sauce * 0.2} cy={cy + shape.sauce * 0.18} rx={shape.sauce * 0.24} ry={shape.sauce * 0.16} fill="#F6E7C8" opacity="0.55" />
+                <circle cx={cx} cy={cy} r={shape.sauce} fill={`url(#${uid}-mozz)`} />
+                <ellipse cx={cx - shape.sauce * 0.24} cy={cy - shape.sauce * 0.2} rx={shape.sauce * 0.38} ry={shape.sauce * 0.26} fill="#FFFDF8" opacity="0.98" />
+                <ellipse cx={cx + shape.sauce * 0.28} cy={cy - shape.sauce * 0.02} rx={shape.sauce * 0.34} ry={shape.sauce * 0.24} fill="#FFF4DE" opacity="0.96" />
+                <ellipse cx={cx - shape.sauce * 0.04} cy={cy + shape.sauce * 0.28} rx={shape.sauce * 0.4} ry={shape.sauce * 0.26} fill="#E8C27A" opacity="0.88" />
+                <ellipse cx={cx + shape.sauce * 0.2} cy={cy + shape.sauce * 0.32} rx={shape.sauce * 0.26} ry={shape.sauce * 0.16} fill="#C9924A" opacity="0.55" />
+                <ellipse cx={cx - shape.sauce * 0.36} cy={cy + shape.sauce * 0.1} rx={shape.sauce * 0.22} ry={shape.sauce * 0.15} fill="#FFFDF8" opacity="0.94" />
+                <ellipse cx={cx + shape.sauce * 0.08} cy={cy - shape.sauce * 0.34} rx={shape.sauce * 0.22} ry={shape.sauce * 0.14} fill="#F7E4B8" opacity="0.9" />
+                <ellipse cx={cx - shape.sauce * 0.28} cy={cy - shape.sauce * 0.28} rx={shape.sauce * 0.15} ry={shape.sauce * 0.07} fill="#FFFFFF" opacity="0.92" />
+                <ellipse cx={cx + shape.sauce * 0.22} cy={cy - shape.sauce * 0.16} rx={shape.sauce * 0.13} ry={shape.sauce * 0.06} fill="#FFFFFF" opacity="0.82" />
+                <ellipse cx={cx + shape.sauce * 0.02} cy={cy + shape.sauce * 0.06} rx={shape.sauce * 0.09} ry={shape.sauce * 0.045} fill="#FFFFFF" opacity="0.62" />
+                {[
+                  [-0.42, -0.22, 4.2],
+                  [0.4, -0.3, 3.6],
+                  [-0.18, 0.42, 4.8],
+                  [0.36, 0.18, 3.4],
+                  [0.02, -0.08, 3.1],
+                ].map(([x, y, r]) => (
+                  <ellipse key={`${x}-${y}`} cx={cx + x * shape.sauce} cy={cy + y * shape.sauce} rx={r} ry={r * 0.58} fill="#B07A38" opacity="0.42" />
+                ))}
+                <path
+                  d={softRing(cx, cy, shape.sauce - 16, 2.6)}
+                  fill="none"
+                  stroke="#C4924A"
+                  strokeOpacity="0.72"
+                  strokeWidth="11"
+                />
               </g>
             ) : null}
             {cheese === 'four' ? (
               <g mask={`url(#${uid}-melt)`}>
-                <circle cx={cx} cy={cy} r={shape.sauce} fill="#FFF8EC" />
-                <ellipse cx={cx - shape.sauce * 0.28} cy={cy - shape.sauce * 0.2} rx={shape.sauce * 0.34} ry={shape.sauce * 0.24} fill="#F0D48A" />
-                <ellipse cx={cx + shape.sauce * 0.26} cy={cy - shape.sauce * 0.16} rx={shape.sauce * 0.3} ry={shape.sauce * 0.22} fill="#FFFDF6" />
-                <ellipse cx={cx - shape.sauce * 0.2} cy={cy + shape.sauce * 0.24} rx={shape.sauce * 0.3} ry={shape.sauce * 0.22} fill="#C9DCF0" />
-                <ellipse cx={cx + shape.sauce * 0.24} cy={cy + shape.sauce * 0.26} rx={shape.sauce * 0.28} ry={shape.sauce * 0.2} fill="#E7C56A" />
-                <path
-                  d={`M ${cx - shape.sauce * 0.34} ${cy + shape.sauce * 0.26} q ${shape.sauce * 0.08} ${-shape.sauce * 0.05} ${shape.sauce * 0.16} ${shape.sauce * 0.01}`}
-                  fill="none"
-                  stroke="#7E97B5"
-                  strokeWidth="1.6"
-                  opacity="0.75"
-                />
-                <path
-                  d={`M ${cx - shape.sauce * 0.28} ${cy + shape.sauce * 0.34} q ${shape.sauce * 0.07} ${shape.sauce * 0.03} ${shape.sauce * 0.12} ${-shape.sauce * 0.02}`}
-                  fill="none"
-                  stroke="#8AA0BA"
-                  strokeWidth="1.3"
-                  opacity="0.7"
-                />
+                <circle cx={cx} cy={cy} r={shape.sauce} fill="#F8E8C8" />
+                <ellipse cx={cx - shape.sauce * 0.28} cy={cy - shape.sauce * 0.2} rx={shape.sauce * 0.4} ry={shape.sauce * 0.28} fill="#F4D48A" />
+                <ellipse cx={cx + shape.sauce * 0.26} cy={cy - shape.sauce * 0.16} rx={shape.sauce * 0.36} ry={shape.sauce * 0.26} fill="#FFFDF6" />
+                <ellipse cx={cx - shape.sauce * 0.18} cy={cy + shape.sauce * 0.26} rx={shape.sauce * 0.36} ry={shape.sauce * 0.26} fill="#FFF4DC" />
+                <ellipse cx={cx + shape.sauce * 0.24} cy={cy + shape.sauce * 0.28} rx={shape.sauce * 0.34} ry={shape.sauce * 0.24} fill="#E2B85A" />
+                <ellipse cx={cx + shape.sauce * 0.02} cy={cy + shape.sauce * 0.02} rx={shape.sauce * 0.24} ry={shape.sauce * 0.16} fill="#F7E7C0" opacity="0.92" />
+                <ellipse cx={cx - shape.sauce * 0.02} cy={cy - shape.sauce * 0.32} rx={shape.sauce * 0.22} ry={shape.sauce * 0.14} fill="#F0D9A0" />
+                {[
+                  [-0.34, -0.3, 5.5],
+                  [0.3, -0.28, 4.5],
+                  [-0.08, 0.36, 5],
+                  [0.38, 0.08, 4],
+                  [-0.4, 0.12, 3.6],
+                  [0.12, -0.4, 3.2],
+                ].map(([x, y, r]) => (
+                  <ellipse key={`${x}-${y}`} cx={cx + x * shape.sauce} cy={cy + y * shape.sauce} rx={r} ry={r * 0.62} fill="#C4924A" opacity="0.55" />
+                ))}
+                <ellipse cx={cx - shape.sauce * 0.18} cy={cy - shape.sauce * 0.28} rx={shape.sauce * 0.1} ry={shape.sauce * 0.045} fill="#FFFFFF" opacity="0.7" />
               </g>
             ) : null}
             {cheese === 'burrata' ? <Burrata cx={cx} cy={cy} radius={shape.sauce} /> : null}
@@ -227,7 +260,7 @@ export function PizzaArt({ dough, sauce, cheese, toppings, finish }: Props) {
                   x={mark.x}
                   y={mark.y}
                   rot={mark.rot}
-                  scale={Math.max(0.84, shape.sauce / 152)}
+                  scale={topping === 'basil' ? Math.max(1.05, shape.sauce / 136) : Math.max(1.34, shape.sauce / 108)}
                 />
               ))}
           </motion.g>
