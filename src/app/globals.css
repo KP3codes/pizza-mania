@@ -360,39 +360,91 @@ img {
 
 @media (min-width: 1024px) {
   .hero-stage {
-    top: 44%;
-    width: clamp(380px, 34vw, 500px);
-    height: clamp(380px, 34vw, 500px);
+    top: auto;
+    bottom: 0;
+    width: min(46vw, 620px);
+    height: min(46vw, 620px);
+    transform: translate(-50%, 50%);
   }
 
   .hero-word .giant-word {
-    font-size: var(--word-lg, clamp(7.2rem, 14vw, 18.5rem));
+    font-size: clamp(6.2rem, 8.6vw, 8.8rem);
   }
 
   .hero-word {
     position: absolute;
     left: 50%;
-    top: 44%;
+    top: calc(5.35rem + env(safe-area-inset-top, 0px));
     margin: 0;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, 0);
   }
 
   .hero-word-out {
-    top: 50%;
+    top: 0;
   }
 
   @keyframes hero-word-out {
-    from { opacity: 1; transform: translate3d(-50%, -50%, 0); }
-    to { opacity: 0; transform: translate3d(calc(-50% + 16px), -50%, 0); }
+    from { opacity: 1; transform: translate3d(-50%, 0, 0); }
+    to { opacity: 0; transform: translate3d(calc(-50% + 16px), 0, 0); }
   }
 
-  .hero-float {
-    top: var(--float-y);
+  #hero .hero-float {
+    top: auto !important;
+  }
+
+  #hero .hero-float:nth-child(1),
+  #hero .hero-float:nth-child(4) {
+    bottom: 24%;
+  }
+
+  #hero .hero-float:nth-child(2),
+  #hero .hero-float:nth-child(5) {
+    bottom: 13%;
+  }
+
+  #hero .hero-float:nth-child(3),
+  #hero .hero-float:nth-child(6) {
+    bottom: 3%;
   }
 
   .hero-spotlight {
     width: min(58vw, 46rem);
     height: min(58vw, 46rem);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .hero-stage {
+    width: min(42vw, 520px);
+    height: min(42vw, 520px);
+  }
+
+  .hero-word {
+    top: calc(4.85rem + env(safe-area-inset-top, 0px));
+  }
+
+  .hero-word .giant-word {
+    font-size: clamp(5.4rem, 7.6vw, 7.2rem);
+  }
+
+  #hero [data-hero-copy],
+  #hero [data-hero-controls] {
+    top: 11.75rem;
+  }
+
+  #hero .hero-float:nth-child(1),
+  #hero .hero-float:nth-child(4) {
+    bottom: 15%;
+  }
+
+  #hero .hero-float:nth-child(2),
+  #hero .hero-float:nth-child(5) {
+    bottom: 8%;
+  }
+
+  #hero .hero-float:nth-child(3),
+  #hero .hero-float:nth-child(6) {
+    bottom: 2%;
   }
 }
 

@@ -219,7 +219,7 @@ export function Hero() {
 
       <div
         aria-hidden
-        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full max-lg:top-auto max-lg:bottom-[-18%] max-lg:translate-y-0 lg:top-[44%]"
+        className="hero-spotlight pointer-events-none absolute left-1/2 top-[23%] z-[1] -translate-x-1/2 -translate-y-1/2 rounded-full max-lg:top-auto max-lg:bottom-[-18%] max-lg:translate-y-0 lg:top-auto lg:bottom-[-24%] lg:translate-y-0"
         style={{
           background: `radial-gradient(circle, ${theme.bgLight} 0%, ${theme.bg} 48%, transparent 72%)`,
         }}
@@ -296,7 +296,7 @@ export function Hero() {
         <div className="relative z-40 flex flex-1 flex-col gap-3 lg:contents">
           <div
             data-hero-copy
-            className="relative order-3 w-full max-w-md lg:absolute lg:bottom-[5.5vh] lg:left-[4.5vw] lg:order-none lg:w-[min(330px,26vw)] xl:left-[5vw]"
+            className="relative order-3 w-full max-w-md lg:absolute lg:left-[4.5vw] lg:top-[min(34vh,17.5rem)] lg:order-none lg:w-[min(300px,24vw)] xl:left-[5vw]"
           >
             {outgoing ? (
               <div key={`copy-out-${outgoing.gen}`} className="hero-copy-out absolute inset-0" aria-hidden inert={true}>
@@ -315,7 +315,7 @@ export function Hero() {
 
           <div
             data-hero-controls
-            className="order-2 flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(2.4rem,3.2vw)] lg:top-1/2 lg:order-none lg:mt-0 lg:w-[min(248px,22vw)] lg:-translate-y-1/2 lg:gap-3"
+            className="order-2 flex w-full max-w-md flex-col items-center gap-2 lg:absolute lg:right-[max(2.4rem,3.2vw)] lg:top-[min(34vh,17.5rem)] lg:order-none lg:mt-0 lg:w-[min(248px,22vw)] lg:gap-3"
           >
             <div
               className="flex rounded-full p-1"
@@ -425,16 +425,16 @@ function TastingCopy({
   return (
     <>
       <p className="text-[13px] font-medium opacity-70">{collectionLabel}</p>
-      <h1 className="mt-1 font-serif text-[clamp(1.85rem,7vw,3.5rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2 lg:text-[58px]">
+      <h1 className="mt-1 font-serif text-[clamp(1.85rem,7vw,3.5rem)] font-medium leading-[0.92] tracking-[-0.03em] lg:mt-2 lg:text-[46px]">
         {pizza.lines[0]}
         <br />
         {pizza.lines[1]}
       </h1>
       <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] lg:mt-4">{pizza.eyebrow}</p>
-      <p className="hero-desc mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-3" style={{ color: muted }}>
+      <p className="hero-desc mt-2 max-w-[36ch] text-[13.5px] leading-[1.5] lg:mt-2.5" style={{ color: muted }}>
         {pizza.description}
       </p>
-      <ul className="hero-tags mt-3 flex flex-wrap gap-2 lg:mt-4">
+      <ul className="hero-tags mt-3 flex flex-wrap gap-2 lg:mt-3">
         {pizza.onTop.map((item) => (
           <li key={item} className="rounded-full border border-current/15 px-3 py-1 text-[11px] tracking-wide">
             {item}
@@ -442,7 +442,7 @@ function TastingCopy({
         ))}
       </ul>
       {onOrder ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-5">
+        <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-4">
           <button
             type="button"
             onClick={onExplore}
