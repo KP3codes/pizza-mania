@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
-import { ExtraArt } from '@/components/ExtraArt'
+import { ExtraPhoto } from '@/components/ExtraPhoto'
 import { useOrder } from '@/components/OrderProvider'
 import { useTheme } from '@/components/ThemeProvider'
 import {
@@ -237,7 +237,7 @@ function ExtraCard({ item }: { item: Pairing }) {
 
   return (
     <article className="flex h-full min-w-0 flex-col rounded-[20px] bg-[#ECE7E1] p-4 text-[#3A1614]">
-      <ExtraArt art={item.art} className="h-28 w-full" />
+      <ExtraPhoto item={item} className="aspect-square w-full rounded-[16px]" />
       <div className="mt-3 flex items-start justify-between gap-3">
         <h4 className="font-serif text-xl leading-tight">{item.name}</h4>
         <p className="shrink-0 text-sm tabular-nums">{formatPrice(item.price)}</p>

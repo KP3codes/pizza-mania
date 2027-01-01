@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useOrder } from '@/components/OrderProvider'
-import { ExtraArt } from '@/components/ExtraArt'
+import { ExtraPhoto } from '@/components/ExtraPhoto'
 import { pairingById, pairings, pizzas, formatPrice, type DietTag, type Pairing } from '@/lib/menu'
 import {
   CRUSTS,
@@ -587,9 +587,7 @@ function MenuExtra({ item }: { item: Pairing }) {
   const { addPairing } = useOrder()
   return (
     <div className={cn('flex items-center gap-3 rounded-[22px] p-2.5', CARD)}>
-      <span className="block h-[4.75rem] w-[4.75rem] shrink-0 overflow-hidden rounded-2xl">
-        <ExtraArt art={item.art} className="h-full w-full" />
-      </span>
+      <ExtraPhoto item={item} className="h-[4.75rem] w-[4.75rem] shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <p className="font-medium leading-tight">{item.name}</p>
@@ -748,7 +746,7 @@ function BagView() {
         {items.map((item) => (
           <li key={item.id} className={cn('rounded-[22px] p-3', CARD)}>
             <div className="flex gap-3">
-              <PizzaThumb src={item.image} art={pairingById(item.pizzaId)?.art} />
+              <PizzaThumb src={item.pairing ? pairingById(item.pizzaId)?.image ?? item.image : item.image} pairing={item.pairing ? pairingById(item.pizzaId) : undefined} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-medium leading-tight">{item.name}</p>
@@ -788,7 +786,7 @@ function BagView() {
 
       {suggestion ? (
         <div className={cn('mt-4 flex items-center gap-3 rounded-[20px] p-2.5', CARD)}>
-          <PizzaThumb src={suggestion.image} art={suggestion.art} compact />
+          <PizzaThumb src={suggestion.image} pairing={suggestion} compact />
           <div className="min-w-0 flex-1">
             <p className={cn('text-[11px] font-semibold uppercase tracking-[0.14em]', MUTED)}>Goes well with</p>
             <p className="font-serif text-lg leading-none">{suggestion.name}</p>
@@ -1198,17 +1196,23 @@ function ConfirmView() {
           <p className={cn('mt-1', MUTED)}>{PAYMENTS.find((item) => item.id === placed.details.payment)?.label}</p>
           {placed.details.instructions ? <p className={cn('mt-1', MUTED)}>{placed.details.instructions}</p> : null}
           <ul className="order-chrome mt-5 grid gap-3 border-t pt-4">
-            {placed.items.map((item) => (
-              <li key={item.id} className="flex items-start justify-between gap-3">
-                <div>
-                  <p>
-                    {item.quantity} × {item.name}
-                  </p>
-                  <p className={cn('text-[12px]', MUTED)}>{item.pairing ? pairingById(item.pizzaId)?.name ?? 'Extra' : item.summary ?? optionSummary(item.options)}</p>
-                </div>
-                <p className="tabular-nums">{formatMoney(lineTotal(item))}</p>
-              </li>
-            ))}
+            {placed.items.map((item) => {
+              const pairing = item.pairing ? pairingById(item.pizzaId) : undefined
+              return (
+                <li key={item.id} className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    {pairing ? <ExtraPhoto item={pairing} className="h-12 w-12 shrink-0" decorative /> : null}
+                    <div className="min-w-0">
+                      <p>
+                        {item.quantity} × {item.name}
+                      </p>
+                      <p className={cn('text-[12px]', MUTED)}>{item.pairing ? pairing?.name ?? 'Extra' : item.summary ?? optionSummary(item.options)}</p>
+                    </div>
+                  </div>
+                  <p className="tabular-nums">{formatMoney(lineTotal(item))}</p>
+                </li>
+              )
+            })}
           </ul>
           <dl className="order-chrome mt-4 grid gap-1 border-t pt-4">
             <div className="flex justify-between">
@@ -1300,10 +1304,14 @@ function TrackTimeline({ order, now }: { order: PlacedOrder; now: number }) {
   )
 }
 
-function PizzaThumb({ src, art, compact = false }: { src: string | null; art?: Pairing['art']; compact?: boolean }) {
+function PizzaThumb({ src, pairing, compact = false }: { src: string | null; pairing?: Pairing; compact?: boolean }) {
+  const size = compact ? 'h-14 w-14' : 'h-[4.75rem] w-[4.75rem]'
+  if (pairing) {
+    return <ExtraPhoto item={{ ...pairing, image: src ?? pairing.image }} className={cn('shrink-0', size)} decorative />
+  }
   return (
-    <span className={cn('relative block shrink-0 overflow-hidden rounded-2xl bg-[var(--order-thumb)]', compact ? 'h-14 w-14' : 'h-[4.75rem] w-[4.75rem]')}>
-      {art ? <ExtraArt art={art} className="h-full w-full" /> : src ? <Image src={src} alt="" width={160} height={160} unoptimized className="h-full w-full object-contain p-1" /> : null}
+    <span className={cn('relative block shrink-0 overflow-hidden rounded-2xl bg-[var(--order-thumb)]', size)}>
+      {src ? <Image src={src} alt="" width={160} height={160} unoptimized className="h-full w-full object-contain p-1" /> : null}
     </span>
   )
 }
