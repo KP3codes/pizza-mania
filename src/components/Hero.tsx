@@ -39,7 +39,7 @@ export function Hero() {
   }, [])
 
   const go = useCallback(
-    async (next: number, dir: 1 | -1) => {
+    async (next: number, dir: 1 | -1, auto = false) => {
       const count = pizzas.length
       const wrapped = ((next % count) + count) % count
       if (lock.current) {
@@ -49,7 +49,7 @@ export function Hero() {
         return
       }
       if (wrapped === indexRef.current) return
-      holdUntil.current = Date.now() + 8000
+      if (!auto) holdUntil.current = Date.now() + 8000
       lock.current = true
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const gen = ++spinGen.current
@@ -158,10 +158,10 @@ export function Hero() {
       if (hero.classList.contains('is-paused')) return
       const rect = hero.getBoundingClientRect()
       if (rect.bottom < window.innerHeight * 0.45) return
-      step(1)
+      void go(indexRef.current + 1, 1, true)
     }, 3500)
     return () => window.clearInterval(timer)
-  }, [step])
+  }, [go])
 
   useEffect(() => {
     const hero = heroRef.current
