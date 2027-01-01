@@ -384,6 +384,20 @@ img {
     transform: translate(-50%, 0);
   }
 
+  #hero .hero-word {
+    top: auto;
+    bottom: calc(min(31.5vw, 460px) - 2.85rem);
+    z-index: 8;
+  }
+
+  #hero .hero-word .giant-word {
+    font-size: clamp(14.8rem, 18.2vw, 17.6rem);
+  }
+
+  #hero[data-giant-len='long'] .hero-word .giant-word {
+    font-size: clamp(13.4rem, 17.6vw, 17.6rem);
+  }
+
   .hero-word-out {
     top: 0;
   }
@@ -394,31 +408,81 @@ img {
   }
 
   #hero [data-hero-copy] {
-    top: 12.35rem;
-    left: max(1.6rem, 2.6vw);
-    width: min(292px, 23vw);
+    top: 4.4rem;
+    left: clamp(5.4rem, 9.4vw, 9.6rem);
+    width: min(348px, 24.5vw);
   }
 
   #hero [data-hero-controls] {
-    top: 12.35rem;
-    right: max(1.6rem, 2.4vw);
+    top: 4.4rem;
+    right: clamp(5.2rem, 8.8vw, 9rem);
+    width: min(228px, 18vw);
+    gap: 0.28rem;
   }
 
   #hero [data-hero-copy] h1 {
-    margin-top: 0.2rem;
-    font-size: 40px;
+    margin-top: 0.08rem;
+    font-size: 26px;
+  }
+
+  #hero [data-hero-copy] h1 + p {
+    margin-top: 0.28rem;
   }
 
   #hero [data-hero-copy] .hero-desc {
-    margin-top: 0.45rem;
+    margin-top: 0.16rem;
+    font-size: 12px;
+    line-height: 1.28;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   #hero [data-hero-copy] .hero-tags {
-    margin-top: 0.55rem;
+    margin-top: 0.32rem;
+    gap: 0.28rem;
+    flex-wrap: nowrap;
+  }
+
+  #hero [data-hero-copy] .hero-tags li {
+    padding: 0.1rem 0.42rem;
+    font-size: 10.5px;
+    white-space: nowrap;
   }
 
   #hero [data-hero-copy] .hero-actions {
-    margin-top: 0.7rem;
+    margin-top: 0.32rem;
+  }
+
+  #hero [data-hero-copy] .hero-actions button {
+    min-height: 1.95rem;
+    padding: 0.24rem 0.85rem;
+  }
+
+  #hero [data-hero-controls] .hero-swipe {
+    min-height: 2rem;
+    padding-left: 0.7rem;
+    padding-right: 0.7rem;
+  }
+
+  #hero [data-hero-controls] button[aria-label='Previous pizza'],
+  #hero [data-hero-controls] button[aria-label='Next pizza'] {
+    height: 2.15rem;
+    width: 2.15rem;
+  }
+
+  #hero [data-hero-controls] > p.tabular-nums {
+    font-size: 1.28rem;
+  }
+
+  #hero [data-hero-controls] > div[aria-hidden] {
+    display: none;
+  }
+
+  #hero [data-hero-controls] > div.lg\:flex button {
+    height: 1.85rem;
+    width: 1.85rem;
   }
 
   #hero .hero-float {
@@ -461,17 +525,40 @@ img {
     top: calc(4.85rem + env(safe-area-inset-top, 0px));
   }
 
+  #hero .hero-word {
+    top: auto;
+    bottom: calc(min(29vw, 380px) - 2.35rem);
+  }
+
   .hero-word .giant-word {
     font-size: clamp(5.4rem, 7.6vw, 7.2rem);
   }
 
+  #hero .hero-word .giant-word {
+    font-size: clamp(12.6rem, 16.9vw, 14.2rem);
+  }
+
+  #hero[data-giant-len='long'] .hero-word .giant-word {
+    font-size: clamp(11.8rem, 15.8vw, 13.2rem);
+  }
+
   #hero [data-hero-copy],
   #hero [data-hero-controls] {
-    top: 11.15rem;
+    top: 4.4rem;
+  }
+
+  #hero [data-hero-copy] {
+    left: clamp(3.8rem, 7.2vw, 6.2rem);
+    width: min(318px, 26vw);
+  }
+
+  #hero [data-hero-controls] {
+    right: clamp(3.6rem, 6.8vw, 5.8rem);
+    width: min(220px, 19vw);
   }
 
   #hero [data-hero-copy] h1 {
-    font-size: 36px;
+    font-size: 27px;
   }
 
   #hero .hero-float:nth-child(1),

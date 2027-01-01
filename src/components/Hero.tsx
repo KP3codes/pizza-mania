@@ -198,6 +198,7 @@ export function Hero() {
       id="hero"
       data-tone={theme.scheme}
       data-hero-palette={pizza.id}
+      data-giant-len={pizza.giant.length >= 9 ? 'long' : 'short'}
       aria-roledescription="carousel"
       aria-label="The six pizzas"
       className="relative flex h-[100svh] flex-col touch-pan-y overflow-hidden"
