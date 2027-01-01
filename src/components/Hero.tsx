@@ -159,7 +159,7 @@ export function Hero() {
       const rect = hero.getBoundingClientRect()
       if (rect.bottom < window.innerHeight * 0.45) return
       step(1)
-    }, 6500)
+    }, 3500)
     return () => window.clearInterval(timer)
   }, [step])
 
