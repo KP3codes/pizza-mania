@@ -58,7 +58,7 @@ export function MagneticButton({
       aria-label={ariaLabel}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center rounded-full px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.16em] transition-transform duration-200 ease-out will-change-transform hover:opacity-90 active:opacity-80',
+        'inline-flex items-center justify-center rounded-full px-6 py-3 text-[13px] font-medium transition-transform duration-200 ease-out will-change-transform hover:opacity-90 active:opacity-80',
         className,
       )}
     >
